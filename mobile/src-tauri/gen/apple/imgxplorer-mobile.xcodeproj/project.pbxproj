@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		5E1A7C0F3B2D4E6F8A9B0C1E /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 5E1A7C0F3B2D4E6F8A9B0C1D /* PrivacyInfo.xcprivacy */; };
 		102E0F1EBA39E254F3E3DBA7 /* main.mm in Sources */ = {isa = PBXBuildFile; fileRef = 9BB81E4E098BFC3AF604339F /* main.mm */; };
 		109A4E419D22483AAAAC0F06 /* MetalKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 66CE6E29BB97126D9EB5F5FD /* MetalKit.framework */; };
 		27CBDF5830E28FDE58960FF3 /* QuartzCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = C09A4EEAA89EB699E7997CEC /* QuartzCore.framework */; };
@@ -22,6 +23,7 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		5E1A7C0F3B2D4E6F8A9B0C1D /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		0A4CC6CA0FBE2A75CA5C94CD /* Metal.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Metal.framework; path = System/Library/Frameworks/Metal.framework; sourceTree = SDKROOT; };
 		21FB50959F7D771BB6A4AC0C /* LaunchScreen.storyboard */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; path = LaunchScreen.storyboard; sourceTree = "<group>"; };
 		224EF0D24A82393CAEB00859 /* UIKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = UIKit.framework; path = System/Library/Frameworks/UIKit.framework; sourceTree = SDKROOT; };
@@ -148,6 +150,7 @@
 			children = (
 				A7E0C50D367574DE9800516B /* imgxplorer-mobile_iOS.entitlements */,
 				6CECEC1DEF44FFF77576E774 /* Info.plist */,
+				5E1A7C0F3B2D4E6F8A9B0C1D /* PrivacyInfo.xcprivacy */,
 			);
 			path = "imgxplorer-mobile_iOS";
 			sourceTree = "<group>";
@@ -211,6 +214,7 @@
 				773C90A1BDB920F3291455AD /* Assets.xcassets in Resources */,
 				908203C96DAA8D9E1E8C6243 /* LaunchScreen.storyboard in Resources */,
 				6A79E20AEC5B6F25D26032EC /* assets in Resources */,
+				5E1A7C0F3B2D4E6F8A9B0C1E /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

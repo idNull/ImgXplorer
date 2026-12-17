@@ -138,6 +138,22 @@ Lo mismo, con la interfaz cargada desde el Mac (los cambios se ven al momento). 
 
 **Archivos de prueba en el iPhone:** se copian a una carpeta de iCloud Drive en el Mac (`~/Library/Mobile Documents/com~apple~CloudDocs/…`) y aparecen en la app Archivos del iPhone; desde ahí, 📂 Archivos en imgxplorer. Para las pruebas se usaron los de `muestras/` (cómics y `formatos/`) y dos historias de prueba.
 
+## Publicar (TestFlight y App Store)
+
+La cuenta de desarrollador es de pago (la misma que la de PetaFly), así que los perfiles duran un año y se puede subir a la tienda.
+
+- **Versión:** `version` en `mobile/src-tauri/tauri.conf.json` (1.0.0) y el número de compilación en `bundle.iOS.bundleVersion` (1). **Cada subida necesita un número nuevo** (1, 2, 3…), aunque la versión sea la misma.
+- **Manifiesto de privacidad:** `gen/apple/imgxplorer-mobile_iOS/PrivacyInfo.xcprivacy` (sin rastreo y sin datos recogidos; justifica la fecha de los archivos, el tiempo desde el arranque y las preferencias). Está añadido a mano al proyecto de Xcode.
+- **Política de privacidad:** https://imgxplorer.app/privacidad (y `/en/privacy`).
+- **Antes de la primera subida**, en App Store Connect → Apps → ＋ Nueva app: plataforma iOS, nombre «imgXplorer», idioma principal español, identificador `com.imgxplorer.mobile` (si no sale en la lista, se registra en developer.apple.com → Identifiers) y un SKU, por ejemplo `imgxplorer-ios`.
+- **Compilar y subir** (en el Mac, con el llavero abierto):
+
+  ```bash
+  cd ~/Proyectos/imgxplorer && APPLE_DEVELOPMENT_TEAM=<tu Team ID> mobile/scripts/ios-publicar.sh
+  ```
+
+  Hace la compilación de publicación (`tauri ios build --export-method app-store-connect`) y la sube con `xcodebuild -exportArchive` y `ExportOptions-AppStore.plist` («destination: upload»), igual que PetaFly. A los pocos minutos sale en App Store Connect → TestFlight.
+
 ## Características propias de iOS
 
 | Característica | Para qué sirve | Con qué se hace |
@@ -171,6 +187,7 @@ Los mismos que en Android ([README_Android.md](README_Android.md#formatos-y-lím
 - **Arreglo: ▶ se paraba al instante.** La sesión de audio pedía la categoría `soloAmbient` con el modo `moviePlayback`, que iOS solo admite con `playback`; el error se tomaba como «hay una llamada» y la historia se pausaba nada más empezar (en el registro: «sonido interrumpido (call)»). Ahora se pide la categoría sin modo y solo se pausa si el error es que otra cosa tiene el sonido (`insufficientPriority`, `cannotInterruptOthers`). Con eso, la reproducción funciona en el iPhone.
 - **Arreglo: sin sonido al volver.** Al pausar, salir de la app o cerrar la historia se suelta la sesión de audio, e iOS para entonces la salida de sonido de la app; cpal no la vuelve a poner en marcha, así que todo seguía en silencio hasta cerrar la app. Ahora, cada vez que una historia empieza a sonar, `audio_focus` cierra la salida y abre otra (`Audio::reopen` en `imgx-host`), y le vuelve a mandar lo que estaba sonando: pistas, niveles, silencio 🔇, escena, ambientes y el reloj. Lo recuerda `Memo`, con su prueba `al_reabrir_se_rehace_lo_que_sonaba`. Solo en iOS: ni Android ni el escritorio cambian.
 - **Icono oficial.** `tauri ios init` había dejado el icono genérico de Tauri. Ahora es el de imgxplorer, generado con `mobile/scripts/ios-icons.sh` desde `src-tauri/icons/svg/icono-ios.svg`.
+- **Preparado para la App Store y subido:** versión 1.0.0 (compilación 1), manifiesto de privacidad, `ExportOptions-AppStore.plist` y `mobile/scripts/ios-publicar.sh`. La política de privacidad está en la web. Primera subida a App Store Connect el 17-12-2026. El script pone primero las herramientas del sistema en el `PATH`: con el `rsync` de Homebrew, Xcode no podía crear el `.ipa` («exportArchive Copy failed»).
 - **«Abrir con» de Archivos (iOS 26):** «Compartir → imgxplorer» funcionaba, pero la app no salía en el menú «Abrir con», que abre el original en su sitio y solo ofrece las apps que lo admiten. Ahora `LSSupportsOpeningDocumentsInPlace = YES`, y lo que llega de fuera de la app se copia (con su permiso de acceso) en un hilo aparte; el original no se toca. Lo de `Documents/Inbox` se sigue moviendo como antes. Con la app cerrada no se abría: la copia, ahora en segundo plano, podía acabar antes de que la interfaz escuchara el aviso `imgx-opened`. Ahora la interfaz escucha primero y después mira lo pendiente (`App.svelte`), y Rust espera a que el complemento esté listo antes de guardarlo. Pero el motivo de fondo era otro: con la app cerrada, iOS entrega el archivo al conectar la escena (`UISceneConnectionOptions.URLContexts`) y **tao** (la capa de Tauri que habla con iOS, versión 0.37) no lo mira; solo atiende lo que llega con la app abierta (`scene:openURLContexts:`). `gen/apple/Sources/imgxplorer-mobile/main.mm` lo arregla: intercepta `UISceneConfiguration.delegateClass` para llegar a la escena de tao y, después de que la conecte, le pasa esos archivos por el camino de siempre. Si alguna vez se regenera `gen/apple` con `tauri ios init`, hay que conservar ese `main.mm`.
 
 ## Lista de comprobación en el iPhone

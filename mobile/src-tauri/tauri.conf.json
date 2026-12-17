@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "imgxplorer",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "identifier": "com.imgxplorer.mobile",
   "build": {
     "beforeDevCommand": "pnpm dev",
@@ -40,7 +40,8 @@
       "minSdkVersion": 26
     },
     "iOS": {
-      "minimumSystemVersion": "15.0"
+      "minimumSystemVersion": "15.0",
+      "bundleVersion": "1"
     }
   }
 }

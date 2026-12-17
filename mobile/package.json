@@ -2,7 +2,7 @@
   "name": "imgxplorer-mobile",
   "private": true,
   "license": "MIT",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "type": "module",
   "description": "imgxplorer para el móvil (visor). Usa las dependencias de Node del proyecto raíz.",
   "scripts": {
