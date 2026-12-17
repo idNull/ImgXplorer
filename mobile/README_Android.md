@@ -2,11 +2,11 @@
 
 Todo lo del visor de Android: qué hace, cómo está hecho, cómo prepararlo y probarlo, y lo que se ha ido creando en cada fase. Este documento se actualiza con cada cambio.
 
-> **Estado:** fase 3 en marcha. La app abre fotos del carrete y cómics `cbz`, `cbr` y `cb7` (fase 1) y reproduce las historias `.imgxstory` con su cámara, sus transiciones, sus efectos y sus textos (fase 2). Ahora también con su sonido, el encuadre automático según la posición del móvil y los textos a su tamaño en vertical, ya probados en el móvil. Faltan por probar el silencio y las pausas automáticas (llamadas, otra app, auriculares). Todo lo que trae está en el [registro](#registro-de-lo-creado).
+> **Estado:** terminado y comprobado en un móvil real (fases 0 a 3 y pase de fotos). Abre fotos del carrete y cómics `cbz`, `cbr` y `cb7`, y reproduce las historias `.imgxstory` con su cámara, sus efectos, sus textos y su sonido. En preparación para Google Play. Todo lo que trae está en el [registro](#registro-de-lo-creado).
 
 ## Qué es
 
-Una app de imgxplorer para el móvil que, de momento, **solo es un visor**. El editor, la exportación, las voces con IA y el control por IA (MCP) se quedan en el escritorio.
+Una app de imgxplorer para el móvil que es **solo un visor**. El editor, la exportación, las voces con IA y el control por IA (MCP) se quedan en el escritorio.
 
 | Fase | Qué trae | Estado |
 |---|---|---|
@@ -15,7 +15,7 @@ Una app de imgxplorer para el móvil que, de momento, **solo es un visor**. El e
 | 2 | Historias `.imgxstory` con su animación, sus efectos y sus textos | hecha |
 | 3 | Sonido de las historias (voces, efectos y ambientes) | hecha |
 | 4 | Lo mismo en iOS ([README_iOS.md](README_iOS.md)) | hecha |
-| 5 | Publicar: APK firmado, Google Play y descarga desde imgxplorer.app | pendiente |
+| 5 | Publicar: APK firmado, Google Play y descarga desde imgxplorer.app | en preparación |
 
 ## Cómo está hecho
 
@@ -31,7 +31,7 @@ Una app de imgxplorer para el móvil que, de momento, **solo es un visor**. El e
   | `crates/imgx-core` | Cámara, línea de tiempo, plantillas y efectos, en WebAssembly dentro de la interfaz |
 
 - **La interfaz es nueva y táctil** (`mobile/ui`), pero reutiliza los módulos del escritorio sin copiarlos: el alias `$imgx` apunta a `ui/src/lib`. Así, el visor WebGL, los efectos y el reproductor son los mismos y un arreglo sirve para las dos apps.
-- **Lo que exige código propio de Android** (el carrete, abrir archivos de otras apps) irá en un complemento de Tauri en Kotlin: `mobile/plugin/android/`, desde la fase 1.
+- **Lo que exige código propio de Android** (el carrete, abrir archivos de otras apps) va en un complemento de Tauri en Kotlin: `mobile/plugin/android/`, desde la fase 1.
 - **Node:** el visor usa las dependencias de Node del proyecto raíz (Vite, Svelte, la CLI de Tauri). No tiene `node_modules` propio.
 
 ## Estructura
@@ -97,7 +97,7 @@ Una sola vez. Las órdenes con `sudo` las ejecutas tú.
    | `platform-tools` 37.0.3 | `adb`, para instalar y ver los registros en el móvil |
    | `platforms/android-37.0` (y 36) | Compilar la app (Tauri genera el proyecto con `compileSdk = 37`) |
    | `build-tools/36.1.0` | Empaquetar y firmar el APK |
-   | `ndk/29.0.14206865` | Compilar el Rust y el C (más adelante UnRAR) para Android |
+   | `ndk/29.0.14206865` | Compilar el Rust y el C (UnRAR) para Android |
 
    Ocupa unos 3 GB.
 4. **USB:** las reglas de udev para que el ordenador vea el móvil sin ser root. Llevan `uaccess`, así que el usuario con la sesión abierta tiene acceso enseguida, sin cerrar sesión. Solo si `adb devices` dijera «no permissions», habría que cerrar sesión y volver a entrar.
@@ -246,7 +246,7 @@ Para ver los errores de la app en el móvil: `adb logcat | grep -i imgx`.
 - **Historia de prueba:** «Viñetas en el móvil», con las cinco páginas de `muestras/vinetas.cbz`, plantilla de cómic, deslizar y cámara continua, temblor, destello, onomatopeya, onda, aberración, líneas de velocidad, viñeta oscura, título, subtítulo y cartela; variante móvil y 16:9.
 - **Estantería:** una historia entra con el título de su manifiesto y se comprueba entera al copiarla. Si está rota, se rechaza sin dejar restos (prueba `una_historia_entra_con_su_titulo`).
 - **Botones del reproductor** como símbolos de texto (`U+FE0E`): Android pintaba ⏹ como un emoji azul.
-- **Sin sonido todavía** (fase 3): las imágenes duran lo que su voz, pero no suena nada, y la portada lo avisa.
+- **Sin sonido en esta fase:** las imágenes duran lo que su voz. El sonido llegó en la fase 3.
 
 **Fase 3 (hecha)**
 - **Sonido en el reproductor:** `Reader.svelte` le pasa el director del escritorio, con los volúmenes y las pistas del proyecto. El motor de Rust ya compilaba para Android desde la fase 0 y ahora suena por AAudio.

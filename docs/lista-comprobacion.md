@@ -1,10 +1,10 @@
-# Lista de comprobación de la 1.0
+# Lista de pruebas manuales
 
-Para probar la versión 1.0 en los tres equipos antes de publicarla:
+Plantilla en blanco para probar a mano cada versión. Se copia, se rellena la copia y se deja esta sin marcar. Completa las pruebas automáticas (`cargo test --workspace` y `pnpm check`) en tres equipos:
 
 - **CachyOS**: el equipo de desarrollo.
-- **Ubuntu con Nvidia**: el de Alex.
-- **Mac mini M1**.
+- **Ubuntu con Nvidia**: para el controlador propietario.
+- **Mac mini M1**: para macOS en Apple Silicon.
 
 Cada fila se marca con ✓ si va bien, con ✗ si falla (y se apunta qué pasa) o con — si no se aplica.
 

@@ -6,7 +6,7 @@ Una **historia** es un cómic animado completo en un solo archivo, para comparti
 - la animación (cámara, transiciones, efectos, onomatopeyas y subtítulos);
 - todos los sonidos y voces que usa.
 
-La crea imgxplorer (**🎞 Exportar → 📦 Historia**) y se abre en cualquier imgxplorer como un cómic más. Es también el formato que leerá el futuro reproductor para móvil.
+La crea imgxplorer (**🎞 Exportar → 📦 Historia**) y se abre en cualquier imgxplorer como un cómic más. Es también el formato que abre el [visor para Android e iPhone](../mobile/README.md).
 
 El código que la lee y la escribe está en el crate `crates/imgx-story` (sin dependencias de Tauri, para poder usarlo también en el móvil).
 

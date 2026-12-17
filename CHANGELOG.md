@@ -69,7 +69,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). L
 ### Compartir historias
 
 - **Historias `.imgxstory`:** el cómic animado completo en un solo archivo (páginas, animación, efectos, textos, sonidos y voces) para compartirlo. Quien lo recibe lo abre en imgxplorer, lo ve tal cual y puede retocarlo sin cambiar el original.
-- **Dos variantes del mismo formato:** escritorio (calidad original) y móvil (páginas reducidas, mucho más ligera). Es la base de la futura versión para el móvil.
+- **Dos variantes del mismo formato:** escritorio (calidad original) y móvil (páginas reducidas, mucho más ligera). Es el formato que abre el visor para Android e iPhone.
 
 ### Control por IA
 

@@ -177,15 +177,12 @@ cd packaging/aur
 IMGX_REPO="file://$(realpath ../..)" makepkg -si
 ```
 
-## Publicar (opcional, más adelante)
+## Otras vías de distribución
 
-Solo hace falta si quieres que cualquiera pueda instalarla sin que le pases el archivo.
+La vía oficial son los instaladores de `pnpm dist`. Estas son opcionales.
 
-- **AUR** (repositorio de Arch). Necesita dos cosas:
-  - Un repositorio público, por ejemplo en GitHub (gratis), para cambiar `url` en el PKGBUILD.
-  - Una licencia: ya está (MIT, en `LICENSE`).
-
-  Después se genera `.SRCINFO` con `makepkg --printsrcinfo > .SRCINFO`.
+- **AUR** (repositorio de Arch). Se pone la dirección del repositorio público en `url`, dentro del PKGBUILD, y
+  se genera `.SRCINFO` con `makepkg --printsrcinfo > .SRCINFO`.
 - **`.dmg` firmado y notarizado**, para repartir la app de Mac ya compilada. Necesita una cuenta
   de Apple Developer de pago. Tauri firma solo si encuentra estas variables:
 
@@ -199,4 +196,4 @@ Solo hace falta si quieres que cualquiera pueda instalarla sin que le pases el a
 
   Además habría que meter libheif dentro de la app (`bundle.macOS.frameworks`) para que funcione
   en Macs sin Homebrew.
-- **Flatpak.** Pendiente. Tendría que llevar dentro su propio ffmpeg con H.264.
+- **Flatpak.** No se genera. Requeriría incluir un ffmpeg propio con H.264.

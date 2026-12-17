@@ -2,7 +2,7 @@
 
 Todo lo del visor de iOS: qué hace, cómo está hecho, cómo prepararlo y probarlo, y lo que se ha ido creando. Este documento se actualiza con cada cambio. Lo que es igual que en Android (la interfaz, el lector, las historias, el sonido) está explicado en [README_Android.md](README_Android.md); aquí va lo propio de iOS.
 
-> **Estado:** fase 4 hecha y comprobada en el iPhone (17-12-2026): fotos del carrete, cómics (`cbz`, `cbr`, `cb7`) e historias desde Archivos o con «Abrir con» (con la app cerrada o abierta), el lector, la reproducción con sus efectos, el sonido (silencio, volumen y pausas solas), el pase de fotos y la accesibilidad (Reducir movimiento y VoiceOver). Lo siguiente es publicar (fase 5), que en iOS necesita la cuenta de desarrollador de pago.
+> **Estado:** fase 4 hecha y comprobada en el iPhone (17-12-2026): fotos del carrete, cómics (`cbz`, `cbr`, `cb7`) e historias desde Archivos o con «Abrir con» (con la app cerrada o abierta), el lector, la reproducción con sus efectos, el sonido (silencio, volumen y pausas solas), el pase de fotos y la accesibilidad (Reducir movimiento y VoiceOver). La versión 1.0.0 ya está subida a App Store Connect (17-12-2026); el siguiente paso es su publicación en la App Store.
 
 ## Qué es
 
@@ -10,8 +10,8 @@ La misma app que en Android, **solo visor**: fotos del carrete, cómics `cbz`, `
 
 | Fase | Qué trae en iOS | Estado |
 |---|---|---|
-| 4 | Demostración en el iPhone con un Apple ID gratuito: todo lo de Android (fases 1 a 3) | en marcha |
-| 5 | Publicar: TestFlight y App Store (cuenta de desarrollador de Apple, 99 € al año) | pendiente |
+| 4 | Todo lo de Android (fases 1 a 3), en el iPhone | hecha |
+| 5 | Publicar: TestFlight y App Store (cuenta de desarrollador de Apple, 99 € al año) | en marcha: primera subida el 17-12-2026 |
 
 ## Cómo está hecho
 
@@ -126,7 +126,7 @@ xcrun devicectl device process launch --device <UDID> --terminate-existing com.i
 ```bash
 APPLE_DEVELOPMENT_TEAM=<tu Team ID> pnpm --dir mobile ios dev
 ```
-Lo mismo, con la interfaz cargada desde el Mac (los cambios se ven al momento). No se ha usado todavía.
+Lo mismo, con la interfaz cargada desde el Mac (los cambios se ven al momento). Es una opción de Tauri que no se ha usado en este proyecto.
 
 **Ver qué pasa en la app:**
 - **Su registro** (lo de Rust y lo que la interfaz manda con `log`) está en un archivo dentro de la app. Se copia al Mac con:

@@ -43,4 +43,4 @@ python3 packaging/rendimiento.py ~/Cómics/tomo.cbz 0 20     # sin pausa, y 20 s
 
 - Sin pausa entre páginas, la precarga no siempre llega a tiempo, y algunas páginas tardan algo más de 50 ms. A ritmo de lectura no pasa nunca.
 - La subida de memoria al ir tan deprisa es la recolección de memoria de WebKit, que va con retraso. No es una fuga: en cuanto para, la memoria vuelve a su sitio.
-- Queda medirlo en el Ubuntu con Nvidia y en el Mac (allí con el panel `D`, porque el script usa `/proc`), y con un cómic de verdad de páginas más pesadas.
+- **Alcance:** los datos son del equipo de desarrollo y de un cómic sintético; con páginas más pesadas o en otros equipos cambiarán. El script usa `/proc`, así que solo funciona en Linux; en el Mac, los tiempos se ven en el panel `D`.
