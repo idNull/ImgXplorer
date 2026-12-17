@@ -6011,6 +6011,7 @@ name = "tauri-plugin-imgx-mobile"
 version = "0.1.0"
 dependencies = [
  "log",
+ "objc2-foundation",
  "serde",
  "tauri",
  "tauri-plugin",

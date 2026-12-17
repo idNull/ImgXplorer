@@ -1,13 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Lo que Tauri añade al Info.plist de iOS (gen/apple). Tipos de archivo: así imgxplorer sale en
      «Abrir con» / «Compartir» (Archivos, WhatsApp, Telegram…) para cómics, historias e imágenes.
-     iOS copia lo abierto a Documents/Inbox (LSSupportsOpeningDocumentsInPlace = NO): la app no
-     toca el original. Ver mobile/README_iOS.md. -->
+     LSSupportsOpeningDocumentsInPlace = YES: sin esto, iOS 26 no pone la app en el «Abrir con» de
+     Archivos (que abre el original en su sitio). «Compartir» sigue dando una copia en
+     Documents/Inbox. Del original solo se hace una copia (mobile/plugin/src/lib.rs, `ios::own_copy`):
+     la app nunca lo mueve ni lo cambia. Ver mobile/README_iOS.md. -->
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
 	<key>LSSupportsOpeningDocumentsInPlace</key>
-	<false/>
+	<true/>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>CFBundleDocumentTypes</key>

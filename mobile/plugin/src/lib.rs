@@ -5,9 +5,11 @@
 //! - **Archivos:** el selector de documentos, conservando el nombre (la extensión dice si es un
 //!   cbz, un cbr…).
 //! - **«Abrir con imgxplorer»:** lo que otra app envía al visor (Archivos, WhatsApp…). En Android
-//!   lo guarda el complemento Kotlin; en iOS llega como `RunEvent::Opened` (iOS ya lo ha copiado a
-//!   `Documents/Inbox`) y lo guarda este crate, que avisa a la interfaz con el evento de la app
-//!   [`OPENED_EVENT`].
+//!   lo guarda el complemento Kotlin; en iOS llega como `RunEvent::Opened` y lo guarda este crate,
+//!   que avisa a la interfaz con el evento de la app [`OPENED_EVENT`]. En iOS, «Compartir» entrega
+//!   una copia en `Documents/Inbox` (se mueve a la biblioteca) y el «Abrir con» de Archivos entrega
+//!   el original en su sitio (iCloud Drive, En mi iPhone…): se **copia**, con el permiso de acceso
+//!   que da iOS para ese archivo, y el original no se toca.
 //! - **Foco de sonido:** mientras suena una historia, el visor pide el foco de audio de Android o
 //!   activa la sesión de audio de iOS. Si lo pierde (llamada, otra app que suena) o se desconectan
 //!   los auriculares, avisa a la interfaz con el evento `interrupt`
@@ -168,6 +170,44 @@ fn unique(dir: &Path, name: &str) -> PathBuf {
 #[cfg(target_os = "ios")]
 tauri::ios_plugin_binding!(init_plugin_imgx_mobile);
 
+/// iOS: un archivo que llega por «Abrir con», dentro de la app.
+#[cfg(target_os = "ios")]
+mod ios {
+    use objc2_foundation::{NSString, NSURL};
+    use std::path::{Path, PathBuf};
+
+    /// Lo que ya está dentro de la app (`Documents/Inbox`, de «Compartir») se devuelve tal cual:
+    /// después se mueve a la biblioteca. Lo de fuera (el original, de «Abrir con» en Archivos) se
+    /// copia a `tmp/abierto/` con el permiso de acceso de ese archivo; el original no se toca.
+    pub fn own_copy(url: &str, path: &Path) -> Option<PathBuf> {
+        let home = std::env::var_os("HOME").map(PathBuf::from)?;
+        if path.starts_with(&home) || path.starts_with(Path::new("/private").join(home.strip_prefix("/").unwrap_or(&home))) {
+            return Some(path.to_path_buf());
+        }
+        let name = path.file_name()?.to_string_lossy().into_owned();
+        let dir = home.join("tmp").join("abierto");
+        if let Err(e) = std::fs::create_dir_all(&dir) {
+            log::error!("imgx: no se pudo crear {}: {e}", dir.display());
+            return None;
+        }
+        let dest = super::unique(&dir, &name);
+        let ns = NSURL::URLWithString(&NSString::from_str(url))?;
+        // Sin este permiso, iOS no deja leer un archivo de fuera de la app.
+        let scoped = unsafe { ns.startAccessingSecurityScopedResource() };
+        let res = std::fs::copy(path, &dest);
+        if scoped {
+            unsafe { ns.stopAccessingSecurityScopedResource() };
+        }
+        match res {
+            Ok(_) => Some(dest),
+            Err(e) => {
+                log::error!("imgx: no se pudo copiar {}: {e}", path.display());
+                None
+            }
+        }
+    }
+}
+
 pub fn init<R: Runtime>() -> TauriPlugin<R> {
     let builder = Builder::new("imgx-mobile").setup(|app, _api| {
         #[cfg(target_os = "android")]
@@ -184,13 +224,29 @@ pub fn init<R: Runtime>() -> TauriPlugin<R> {
     let builder = builder.on_event(|app, event| {
         use tauri::Emitter;
         if let tauri::RunEvent::Opened { urls } = event {
-            let files: Vec<PathBuf> = urls.iter().filter_map(|u| u.to_file_path().ok()).collect();
-            if files.is_empty() {
+            let urls: Vec<(String, PathBuf)> = urls.iter().filter_map(|u| Some((u.to_string(), u.to_file_path().ok()?))).collect();
+            if urls.is_empty() {
                 return;
             }
-            log::info!("imgx: abrir con imgxplorer: {files:?}");
-            app.imgx_mobile().opened.lock().unwrap_or_else(|e| e.into_inner()).extend(files);
-            let _ = app.emit(OPENED_EVENT, ());
+            log::info!("imgx: abrir con imgxplorer: {:?}", urls.iter().map(|(_, p)| p).collect::<Vec<_>>());
+            // Un cómic grande tarda en copiarse: fuera del hilo principal.
+            let app = app.clone();
+            std::thread::spawn(move || {
+                let files: Vec<PathBuf> = urls.into_iter().filter_map(|(url, path)| ios::own_copy(&url, &path)).collect();
+                if files.is_empty() {
+                    return;
+                }
+                // Al abrir la app desde cero, el aviso puede llegar antes de que el complemento esté listo.
+                for _ in 0..50 {
+                    if let Some(m) = app.try_state::<ImgxMobile<R>>() {
+                        m.opened.lock().unwrap_or_else(|e| e.into_inner()).extend(files);
+                        let _ = app.emit(OPENED_EVENT, ());
+                        return;
+                    }
+                    std::thread::sleep(std::time::Duration::from_millis(100));
+                }
+                log::error!("imgx: el complemento no arrancó; no se recoge lo abierto");
+            });
         }
     });
     builder.build()

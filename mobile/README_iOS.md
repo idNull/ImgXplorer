@@ -2,7 +2,7 @@
 
 Todo lo del visor de iOS: qué hace, cómo está hecho, cómo prepararlo y probarlo, y lo que se ha ido creando. Este documento se actualiza con cada cambio. Lo que es igual que en Android (la interfaz, el lector, las historias, el sonido) está explicado en [README_Android.md](README_Android.md); aquí va lo propio de iOS.
 
-> **Estado:** fase 4 en marcha. La app se instala y funciona en el iPhone: fotos del carrete, cómics y historias desde la app Archivos, y la reproducción de las historias. El sonido también funciona, incluso al salir de la app y volver. Faltan por probar el modo silencio, las demás pausas automáticas (llamadas, música, auriculares) y «Abrir con».
+> **Estado:** fase 4 hecha y comprobada en el iPhone (17-12-2026): fotos del carrete, cómics (`cbz`, `cbr`, `cb7`) e historias desde Archivos o con «Abrir con» (con la app cerrada o abierta), el lector, la reproducción con sus efectos, el sonido (silencio, volumen y pausas solas), el pase de fotos y la accesibilidad (Reducir movimiento y VoiceOver). Lo siguiente es publicar (fase 5), que en iOS necesita la cuenta de desarrollador de pago.
 
 ## Qué es
 
@@ -37,6 +37,7 @@ mobile/
         ├── project.yml      descripción del proyecto (XcodeGen)
         ├── imgxplorer-mobile.xcodeproj
         ├── imgxplorer-mobile_iOS/Info.plist   el Info.plist final, ya mezclado
+        ├── Sources/imgxplorer-mobile/main.mm   arranque de la app; recoge «Abrir con» con la app cerrada (hay que conservarlo)
         └── Assets.xcassets/AppIcon.appiconset   iconos de la app (los genera scripts/ios-icons.sh)
 ```
 
@@ -143,7 +144,7 @@ Lo mismo, con la interfaz cargada desde el Mac (los cambios se ven al momento). 
 |---|---|---|
 | 📷 Fotos | Elegir fotos del carrete, en el orden en que se tocan; entran juntas como un álbum | `PHPickerViewController` sin acceso a la fototeca: no pide permiso de fotos. `preferredAssetRepresentationMode = .compatible`: el sistema entrega las HEIC ya en JPEG |
 | 📂 Archivos | Abrir cómics, historias o imágenes desde la app Archivos, iCloud Drive u otras ubicaciones | `UIDocumentPickerViewController` con `asCopy`: iOS da una copia propia, que se mueve a la biblioteca |
-| «Abrir con» | Abrir en imgxplorer un cómic, una historia o una imagen desde Archivos, WhatsApp, Telegram, Mail… | Tipos de archivo en `Info.ios.plist` (`CFBundleDocumentTypes`): `.imgxstory` es nuestro (`com.imgxplorer.story`, `UTExportedTypeDeclarations`, el mismo tipo que en el escritorio), los cómics se declaran como importados (`com.imgxplorer.cbz`, `.cbr`, `.cb7`) y las imágenes son `public.image`. iOS copia lo abierto a `Documents/Inbox` (`LSSupportsOpeningDocumentsInPlace = NO`), avisa a la app (`RunEvent::Opened`) y Rust lo mueve a la biblioteca; la interfaz lo recoge en cuanto llega (evento `imgx-opened`) |
+| «Abrir con» | Abrir en imgxplorer un cómic, una historia o una imagen desde Archivos, WhatsApp, Telegram, Mail… | Tipos de archivo en `Info.ios.plist` (`CFBundleDocumentTypes`): `.imgxstory` es nuestro (`com.imgxplorer.story`, `UTExportedTypeDeclarations`, el mismo tipo que en el escritorio), los cómics se declaran como importados (`com.imgxplorer.cbz`, `.cbr`, `.cb7`) y las imágenes son `public.image`. Dos caminos: **Compartir → imgxplorer** da una copia en `Documents/Inbox`, que Rust mueve a la biblioteca; el **«Abrir con»** de Archivos (iOS 26) entrega el original en su sitio, y Rust lo **copia** con el permiso de acceso de ese archivo (`startAccessingSecurityScopedResource`, en `ios::own_copy`) sin moverlo ni cambiarlo. Por eso `LSSupportsOpeningDocumentsInPlace = YES`: sin él, iOS no pone la app en ese menú. iOS avisa con `RunEvent::Opened` y la interfaz lo recoge en cuanto llega (evento `imgx-opened`) |
 | Sesión de audio | El sonido de las historias respeta el modo silencio, para la música de otras apps mientras suena y se la devuelve al parar | `AVAudioSession` con la categoría `soloAmbient` (orden `audioFocus`) |
 | Llamadas y otras apps | Una llamada, una alarma o Siri pausan la historia | `AVAudioSession.interruptionNotification` → evento `interrupt` que escucha la interfaz (lo mismo que en Android) |
 | Auriculares fuera | Al desconectarlos, la historia se pausa en vez de seguir por el altavoz | `AVAudioSession.routeChangeNotification` con `oldDeviceUnavailable` |
@@ -160,7 +161,7 @@ Los mismos que en Android ([README_Android.md](README_Android.md#formatos-y-lím
 
 ## Registro de lo creado
 
-### Fase 4: iOS (en marcha)
+### Fase 4: iOS (hecha)
 
 - **Acceso al Mac por SSH** con una clave propia (`~/.ssh/imgx_mac`), copia del proyecto con `rsync` y los targets de Rust `aarch64-apple-ios` y `aarch64-apple-ios-sim`.
 - **Complemento en Swift** (`mobile/plugin/ios/`): selector de fotos (HEIC → JPEG por el sistema), selector de documentos, sesión de audio con las llamadas y los auriculares. Rust lo registra (`register_ios_plugin`) y `build.rs` le da su ruta (`ios_path`). `Package.swift` usa las herramientas de Swift 5.5: con las 5.3 no existe `.iOS(.v15)`.
@@ -170,23 +171,25 @@ Los mismos que en Android ([README_Android.md](README_Android.md#formatos-y-lím
 - **Arreglo: ▶ se paraba al instante.** La sesión de audio pedía la categoría `soloAmbient` con el modo `moviePlayback`, que iOS solo admite con `playback`; el error se tomaba como «hay una llamada» y la historia se pausaba nada más empezar (en el registro: «sonido interrumpido (call)»). Ahora se pide la categoría sin modo y solo se pausa si el error es que otra cosa tiene el sonido (`insufficientPriority`, `cannotInterruptOthers`). Con eso, la reproducción funciona en el iPhone.
 - **Arreglo: sin sonido al volver.** Al pausar, salir de la app o cerrar la historia se suelta la sesión de audio, e iOS para entonces la salida de sonido de la app; cpal no la vuelve a poner en marcha, así que todo seguía en silencio hasta cerrar la app. Ahora, cada vez que una historia empieza a sonar, `audio_focus` cierra la salida y abre otra (`Audio::reopen` en `imgx-host`), y le vuelve a mandar lo que estaba sonando: pistas, niveles, silencio 🔇, escena, ambientes y el reloj. Lo recuerda `Memo`, con su prueba `al_reabrir_se_rehace_lo_que_sonaba`. Solo en iOS: ni Android ni el escritorio cambian.
 - **Icono oficial.** `tauri ios init` había dejado el icono genérico de Tauri. Ahora es el de imgxplorer, generado con `mobile/scripts/ios-icons.sh` desde `src-tauri/icons/svg/icono-ios.svg`.
+- **«Abrir con» de Archivos (iOS 26):** «Compartir → imgxplorer» funcionaba, pero la app no salía en el menú «Abrir con», que abre el original en su sitio y solo ofrece las apps que lo admiten. Ahora `LSSupportsOpeningDocumentsInPlace = YES`, y lo que llega de fuera de la app se copia (con su permiso de acceso) en un hilo aparte; el original no se toca. Lo de `Documents/Inbox` se sigue moviendo como antes. Con la app cerrada no se abría: la copia, ahora en segundo plano, podía acabar antes de que la interfaz escuchara el aviso `imgx-opened`. Ahora la interfaz escucha primero y después mira lo pendiente (`App.svelte`), y Rust espera a que el complemento esté listo antes de guardarlo. Pero el motivo de fondo era otro: con la app cerrada, iOS entrega el archivo al conectar la escena (`UISceneConnectionOptions.URLContexts`) y **tao** (la capa de Tauri que habla con iOS, versión 0.37) no lo mira; solo atiende lo que llega con la app abierta (`scene:openURLContexts:`). `gen/apple/Sources/imgxplorer-mobile/main.mm` lo arregla: intercepta `UISceneConfiguration.delegateClass` para llegar a la escena de tao y, después de que la conecte, le pasa esos archivos por el camino de siempre. Si alguna vez se regenera `gen/apple` con `tauri ios init`, hay que conservar ese `main.mm`.
 
 ## Lista de comprobación en el iPhone
 
 - [x] La app se instala y abre.
 - [x] 📷 Fotos: elegir varias, entran como un álbum y se ven.
 - [x] 📂 Archivos: cómics e historias desde la app Archivos (iCloud Drive).
-- [ ] Un `cbr` (no había ninguno de prueba).
-- [ ] «Abrir con» desde Archivos (Compartir → imgxplorer) con la app cerrada y con la app abierta.
-- [ ] Lector: gestos, modos de lectura, manga, progreso y quitar de la estantería.
+- [x] Un `cbr` («Rurouni Kenshin 01», 252 páginas): desde 📂 Archivos y con «Abrir con».
+- [x] Compartir → imgxplorer desde Archivos: se abre y funciona.
+- [x] «Abrir con» de Archivos (iOS 26): sale imgxplorer y se abre el cómic, con la app cerrada y con la app abierta.
+- [x] Lector: gestos, modos de lectura, manga, progreso y quitar de la estantería.
 - [x] Historia y álbumes: ▶ reproduce (cámara, paso de imagen a imagen).
-- [ ] Historia: efectos, textos, encuadre al girar y calidad.
+- [x] Historia: efectos, textos, encuadre al girar y calidad.
 - [x] Sonido: voces, efectos y ambientes; 🔊/🔇.
-- [ ] Botones de volumen del iPhone.
-- [ ] Modo silencio: la historia no suena; al quitarlo, sí.
+- [x] Botones de volumen del iPhone.
+- [x] Modo silencio: la historia no suena; al quitarlo, sí.
 - [x] Salir de la app y volver: la historia se pausa y, al darle a ▶, vuelve a sonar.
-- [ ] Pausas: una llamada o un aviso, poner música en otra app, desconectar los auriculares.
-- [ ] Pantalla de comprobación (ⓘ): WebGL2 y tamaño de textura.
+- [x] Pausas: una llamada o un aviso, poner música en otra app, desconectar los auriculares.
+- [x] Pantalla de comprobación (ⓘ): WebGL2 y tamaño de textura.
 - [x] ✨ Pase de fotos en un álbum: transiciones y tiempo por foto.
-- [ ] Pase de fotos: movimiento, repetir y cambios mientras suena.
-- [ ] Con «Reducir movimiento» activado, lo predeterminado no se mueve y sale el aviso; VoiceOver lee las opciones y el tiempo.
+- [x] Pase de fotos: movimiento, repetir y cambios mientras suena.
+- [x] Con «Reducir movimiento» activado, sale el aviso y las opciones con movimiento lo indican; VoiceOver lee las opciones y el tiempo.

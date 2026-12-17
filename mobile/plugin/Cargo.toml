@@ -11,5 +11,9 @@ serde.workspace = true
 log = "0.4"
 tauri = { version = "2", features = [] }
 
+# iOS: leer el original de «Abrir con» desde Archivos (permiso de acceso de cada archivo).
+[target.'cfg(target_os = "ios")'.dependencies]
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSString", "NSURL"] }
+
 [build-dependencies]
 tauri-plugin = { version = "2", features = ["build"] }

@@ -73,7 +73,11 @@
   }
 
   onMount(() => {
-    refresh().then(takeOpened);
+    // Primero se escucha el aviso y después se mira lo pendiente: al abrir la app desde «Abrir con»
+    // con la app cerrada, la copia del archivo (iOS, en segundo plano) puede acabar en cualquier
+    // momento; así, o ya está pendiente al mirar, o llega el aviso.
+    const unlisten = listen("imgx-opened", () => takeOpened()).catch(() => () => {});
+    void unlisten.then(() => refresh()).then(takeOpened);
     const onPop = () => {
       screen = { kind: "shelf" };
       refresh();
@@ -81,7 +85,6 @@
     const onVisible = () => document.visibilityState === "visible" && takeOpened();
     window.addEventListener("popstate", onPop);
     document.addEventListener("visibilitychange", onVisible);
-    const unlisten = listen("imgx-opened", () => takeOpened()).catch(() => () => {});
     return () => {
       void unlisten.then((u) => u());
       window.removeEventListener("popstate", onPop);

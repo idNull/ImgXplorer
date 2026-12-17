@@ -568,7 +568,7 @@ Con el editor abierto (tienen prioridad sobre las del visor):
   - [x] Fase 2: historias `.imgxstory` con su cámara, sus transiciones y sus efectos.
   - [x] Fase 3: sonido de las historias, encuadre automático y textos legibles en vertical.
   - [x] ✨ Pase de fotos con transiciones, tiempo por foto y accesibilidad.
-  - [ ] Fase 4: iPhone. Ya funciona en el iPhone de pruebas; faltan algunas comprobaciones.
+  - [x] Fase 4: iPhone, comprobado en el iPhone de pruebas (con un Apple ID gratuito).
   - [ ] Fase 5: publicar en Google Play y en la App Store, y descarga del APK en imgxplorer.app.
 
 ### Propuestas de mejora
@@ -603,32 +603,31 @@ La historia del proyecto, para todos los públicos, está en [docs/imgXplorer-la
 | | Android | iPhone |
 |---|:---:|:---:|
 | 📷 Fotos del carrete (sin pedir permiso a todas tus fotos) | ✅ | ✅ |
-| 📖 Cómics `cbz`, `cbr` y `cb7` con gestos táctiles y modos página, ancho, tira y manga | ✅ | ✅¹ |
+| 📖 Cómics `cbz`, `cbr` y `cb7` con gestos táctiles y modos página, ancho, tira y manga | ✅ | ✅ |
 | 🎬 Historias `.imgxstory` con su cámara, transiciones, efectos y textos | ✅ | ✅ |
 | 🔊 Sonido: voces, efectos y ambientes | ✅ | ✅ |
-| 🔇 Silencio y botones de volumen | 🧪 | 🧪² |
-| ⏸ Pausa sola al salir de la app, con una llamada, con otra música o al quitar los auriculares | 🧪 | 🧪³ |
-| 📱 Encuadre automático: en vertical, la cámara se acerca a cada viñeta; en horizontal, como se pensó | ✅ | 🧪 |
+| 🔇 Silencio y botones de volumen | ✅ | ✅ |
+| ⏸ Pausa sola al salir de la app, con una llamada, con otra música o al quitar los auriculares | ✅ | ✅ |
+| 📱 Encuadre automático: en vertical, la cámara se acerca a cada viñeta; en horizontal, como se pensó | ✅ | ✅ |
 | ✨ Pase de fotos con 7 transiciones, de 1 a 30 s por foto, foto fija o con movimiento suave | ✅ | ✅ |
-| ♿ Accesible: «Reducir movimiento», VoiceOver y TalkBack, botones de 48 px | 🧪 | 🧪 |
-| 📤 «Abrir con» y «Compartir» desde otras apps | ✅ | 🧪 |
+| ♿ Accesible: «Reducir movimiento», VoiceOver y TalkBack, botones de 48 px | ✅ | ✅ |
+| 📤 «Abrir con» y «Compartir» desde otras apps | ✅ | ✅ |
 | 🏪 En la tienda | ⏳ Google Play | ⏳ App Store |
 
-✅ funciona en el móvil de pruebas · 🧪 hecho, falta comprobarlo · ⏳ pendiente<br>
-<sub>¹ Falta probar un `cbr` en el iPhone. ² El botón 🔇 ya funciona; faltan los botones de volumen. ³ Salir de la app y volver ya está comprobado; faltan las llamadas, la música y los auriculares.</sub>
+✅ funciona en el móvil de pruebas · 🧪 hecho, falta comprobarlo · ⏳ pendiente
 
 ### Más detalle
 
 - **Dónde está:** en [`mobile/`](mobile/README.md), dentro de este repositorio. Usa los mismos crates de Rust que el escritorio y una interfaz táctil propia (Tauri 2 + Svelte 5).
 - **Android:** [mobile/README_Android.md](mobile/README_Android.md) explica qué hace, cómo está hecho, cómo prepararlo y probarlo, y lleva un registro de cada fase.
 - **iPhone:** [mobile/README_iOS.md](mobile/README_iOS.md), con lo propio de iOS y cómo compilar en un Mac e instalar en el iPhone.
-- **Estado:** fases 0 a 3 hechas en Android; fase 4 (iPhone) en marcha, ya funcionando en el iPhone de pruebas.
+- **Estado:** fases 0 a 4 hechas y comprobadas: Android (fases 0 a 3) e iPhone (fase 4). Falta publicar en las tiendas (fase 5).
   - Abre fotos del carrete y cómics `cbz`, `cbr` y `cb7` con gestos táctiles (pasar página, pellizcar, modos página, ancho, tira y manga), recuerda por dónde ibas y acepta «Abrir con» y «Compartir».
   - Reproduce las historias `.imgxstory` con su cámara, sus transiciones, sus efectos y sus textos: encuadre «como se pensó» o a pantalla completa y calidad automática, alta o ahorro.
   - Con su sonido (voces, efectos y ambientes), que se pausa con las llamadas, con otra app que suena o al quitar los auriculares.
   - En vertical, la historia ocupa la pantalla y se acerca a cada viñeta; en horizontal, como se pensó.
   - ✨ Pase de fotos en los álbumes: transición (fundido, fundido a negro, deslizar, acercar, viaje de cámara, corte o variada), tiempo por foto de 1 a 30 s, velocidad de la transición, foto fija o con acercamiento suave, y repetir. Respeta «Reducir movimiento» y funciona con VoiceOver y TalkBack.
-  - En iOS se instala desde un Mac con un Apple ID gratuito: abre fotos del carrete (sin pedir permiso), cómics e historias desde la app Archivos y reproduce las historias con su sonido, que vuelve al salir de la app y regresar. Falta probar el modo silencio, las demás pausas y «Abrir con».
+  - En iOS, de momento, se instala desde un Mac con un Apple ID gratuito (la app dura 7 días): abre fotos del carrete (sin pedir permiso), cómics e historias desde la app Archivos y reproduce las historias con su sonido, que vuelve al salir de la app y regresar. Con el iPhone en silencio, las historias no suenan (como los juegos).
 
 ## Instalar
 

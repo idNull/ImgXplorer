@@ -13,8 +13,8 @@ Una app de imgxplorer para el móvil que, de momento, **solo es un visor**. El e
 | 0 | Preparar el terreno: código compartido con el escritorio, esqueleto de la app y herramientas | hecha |
 | 1 | Visor de imágenes del carrete y de cómics `cbz`, `cbr` y `cb7` | hecha |
 | 2 | Historias `.imgxstory` con su animación, sus efectos y sus textos | hecha |
-| 3 | Sonido de las historias (voces, efectos y ambientes) | en marcha |
-| 4 | Lo mismo en iOS ([README_iOS.md](README_iOS.md)) | en marcha: ya funciona en el iPhone |
+| 3 | Sonido de las historias (voces, efectos y ambientes) | hecha |
+| 4 | Lo mismo en iOS ([README_iOS.md](README_iOS.md)) | hecha |
 | 5 | Publicar: APK firmado, Google Play y descarga desde imgxplorer.app | pendiente |
 
 ## Cómo está hecho
@@ -248,7 +248,7 @@ Para ver los errores de la app en el móvil: `adb logcat | grep -i imgx`.
 - **Botones del reproductor** como símbolos de texto (`U+FE0E`): Android pintaba ⏹ como un emoji azul.
 - **Sin sonido todavía** (fase 3): las imágenes duran lo que su voz, pero no suena nada, y la portada lo avisa.
 
-**Fase 3 (en marcha)**
+**Fase 3 (hecha)**
 - **Sonido en el reproductor:** `Reader.svelte` le pasa el director del escritorio, con los volúmenes y las pistas del proyecto. El motor de Rust ya compilaba para Android desde la fase 0 y ahora suena por AAudio.
 - **Complemento:** foco de sonido, aviso `interrupt` (llamada, otra app, auriculares) y botones de volumen. El complemento expone ahora `register_listener` y `remove_listener` con su permiso por defecto.
 - **Interfaz:** 🔊/🔇 en los controles; se pausa con los avisos de Android y al salir de la app, y deja de pedir el foco al pausar.
@@ -260,7 +260,7 @@ Para ver los errores de la app en el móvil: `adb logcat | grep -i imgx`.
   Es `View.fit` y `units()` en `crates/imgx-core/src/fx.rs`, con la prueba `en_un_movil_en_vertical_la_onomatopeya_cabe`; `WasmFx.set_fit`, `FxTrack.of(list, fit)` y `fxFit` en el reproductor. El escritorio y los vídeos no lo usan y no cambian.
 - **Historia de prueba** «Viñetas con sonido»: una melodía propia dentro del archivo (como voz), lluvia y viento de serie como ambientes, y zas, explosión, puñetazo, campana, llamar a la puerta, pasos y trueno.
 
-**Fase 4 (iOS, en marcha; lo de iOS está en [README_iOS.md](README_iOS.md))**
+**Fase 4 (iOS, hecha; lo de iOS está en [README_iOS.md](README_iOS.md))**
 - **Complemento compartido:** `mobile/plugin` tiene ahora también la parte de Swift. En Android funciona igual que antes: mismas órdenes y mismo Kotlin; solo cambia cómo se guarda por dentro el acceso al complemento en Rust. Comprobado que compila para Android.
 - **Interfaz:** la estantería también recoge lo abierto con «Abrir con» cuando llega el evento `imgx-opened`. Solo lo manda iOS; en Android lo sigue recogiendo al volver a la app.
 
@@ -304,14 +304,14 @@ Para ver los errores de la app en el móvil: `adb logcat | grep -i imgx`.
 - [x] «Viñetas con sonido»: la melodía, la lluvia, el viento y los efectos suenan en su sitio.
 - [x] 🔄 Automático: en vertical, la historia ocupa la pantalla y se acerca a cada viñeta; en horizontal, como se pensó; al girar se recalcula.
 - [x] En vertical, «¡BOOM!» cabe entero y los subtítulos se leen bien.
-- [ ] 🔊/🔇, pausa, velocidad y los botones de volumen.
-- [ ] Se pausa al salir de la app, con una llamada o música de otra app, y al quitar los auriculares.
+- [x] 🔊/🔇, pausa, velocidad y los botones de volumen.
+- [x] Se pausa al salir de la app, con otra app que suena, con una alarma y al quitar los auriculares; con ▶ vuelve a sonar (23-11-2026).
 
 **Pase de fotos**
 - [x] En un álbum, ✨ Pase de fotos abre el diálogo; ▶ Reproducir el pase empieza.
 - [x] Cada transición: fundido, fundido a negro, deslizar (y con ⇄ Manga, por el otro lado), acercar, viaje de cámara, corte y variada.
-- [ ] Tiempo por foto (− / +, deslizador y atajos) y velocidad de la transición.
-- [ ] Movimiento fijo y suave; repetir al acabar.
-- [ ] Cambiar el pase mientras se reproduce: se ve al momento.
-- [ ] Con «Quitar animaciones» (Accesibilidad), lo predeterminado es fundido y foto fija, y sale el aviso.
-- [ ] TalkBack: lee cada opción con su explicación y el tiempo en segundos.
+- [x] Tiempo por foto (− / +, deslizador y atajos) y velocidad de la transición.
+- [x] Movimiento fijo y suave; repetir al acabar.
+- [x] Cambiar el pase mientras se reproduce: se ve al momento.
+- [x] Con «Quitar animaciones» (Accesibilidad), sale el aviso y las opciones con movimiento lo indican. Lo predeterminado (para quien nunca ha cambiado el pase) es fundido y foto fija.
+- [x] TalkBack: lee cada opción con su explicación y el tiempo en segundos.
