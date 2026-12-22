@@ -81,6 +81,10 @@ La IA decide **qué** encuadrar y **cuánto tiempo**; las poses las calcula `img
 - **Inicio y final**: `start`/`end` `overview` enseñan la página entera al empezar o acabar.
 - **Lo que devuelve**: los tiempos de cada plano (`arrive`, `hold`, `end`), que la IA usa para colocar voces y efectos.
 - **El resultado** es un clip de keyframes normal («Planos»), editable en el editor. Conserva los sonidos de la imagen.
+- **Los planos se guardan** con la imagen (`items[].shots`, ver [format.md](format.md)).
+  - **Otra forma:** con `set_output`, o al cambiar la forma en la app, la cámara se recalcula sola, con los mismos tiempos, así que los sonidos siguen cuadrando. Hacer el vídeo en horizontal y en vertical no obliga a planificar dos veces.
+  - **Estado:** `get_timeline` dice en `cameraFrom` si la cámara sale de los planos o está retocada a mano en esa forma.
+  - **Excepción:** `set_keyframes` quita los planos, porque esos keyframes ya no se adaptan.
 
 ### Ajustes de imagen
 

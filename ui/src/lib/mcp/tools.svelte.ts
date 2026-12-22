@@ -10,6 +10,7 @@ import { FIT, wasm, type Pose } from "../core";
 import { prefs, videoPixels, VIDEO_SIZES, type VideoQuality, type VideoShape, type VideoSize } from "../prefs.svelte";
 import { fresh, type TemplateRef } from "../action/catalog";
 import { itemDuration } from "../action/player";
+import { cameraKey, shotsState } from "../action/shots";
 import { inline, newAudioClip, toAbs, type AudioBus, type AudioClip, type AudioTracks, type EasingType, type Keyframe, type Timeline } from "../editor/model";
 import { sounds } from "../audio/sounds.svelte";
 import { FX, FX_TYPES, newEffect, type Effect, type FxType } from "../audio/effects";
@@ -448,7 +449,18 @@ export class McpTools {
     const q = oneOf(a, "quality", ["high", "normal", "light"] as VideoQuality[]);
     if (q) v.quality = q;
     prefs.saveSettings();
-    return json({ output: this.video(), note: "Shots planned before this change keep their old framing; plan them again if the shape changed." });
+    // Las imágenes animadas con plan_shots pasan solas a la nueva forma (la app lo hace al cambiar
+    // el ajuste); las animadas con keyframes sueltos se quedan como estaban.
+    const reframed = this.store.reframeShots(this.video().aspect);
+    const loose = (this.store.data?.items ?? []).filter((it) => !it.shots && it.timeline?.camera?.length).length;
+    return json({
+      output: this.video(),
+      note:
+        "Images animated with plan_shots are re-framed automatically for the new shape (no need to plan them again)" +
+        (reframed ? ` (${reframed} re-framed now)` : "") +
+        "." +
+        (loose ? ` ${loose} image(s) animated with set_keyframes keep their old framing: plan them again if the shape changed.` : ""),
+    });
   }
 
   async t_plan_shots(a: Args): Promise<ToolResult> {
@@ -496,7 +508,9 @@ export class McpTools {
       shots: { arrive: number; hold: number; end: number }[];
       duration: number;
     };
-    this.edit(() => this.store.setTimeline(entry, size, out.timeline));
+    // Se guardan los planos: con ellos la cámara se recalcula sola para cualquier otra forma.
+    const saved = { plan, aspect: this.video().aspect, key: cameraKey(out.timeline.camera) };
+    this.edit(() => this.store.setTimeline(entry, size, out.timeline, saved));
     this.show(i);
     const audio = this.store.audioFor(entry);
     const warnings: string[] = [];
@@ -571,6 +585,7 @@ export class McpTools {
       duration: r2(itemDuration(tl, audio, fxl)),
       cameraDuration: r2(tl.duration()),
       camera,
+      cameraFrom: shotsState(it) === "auto" ? "plan_shots (adapts to any video shape)" : shotsState(it) === "edited" ? "plan_shots, retouched by hand for this shape" : undefined,
       transitionOut: this.store.transitionFor(entry),
       holdBetween: this.store.data?.defaults.holdBetween ?? 0.3,
       voice: audio.voice.map((c, k) => this.clipInfo(c, "voice", k, tracks)),
@@ -597,7 +612,8 @@ export class McpTools {
     for (const k of keys) k.t -= t0; // la primera clave abre la imagen
     const dur = Math.max(0.1, keys.at(-1)!.t);
     const tl: Timeline = { camera: [{ name: "Keyframes", start: 0, duration: dur, clip: { inline: { type: "keyframes", keys } }, trimIn: 0, trimOut: 0 }] };
-    this.edit(() => this.store.setTimeline(entry, size, tl));
+    // Keyframes sueltos: la cámara ya no sale de unos planos.
+    this.edit(() => this.store.setTimeline(entry, size, tl, null));
     this.show(i);
     return json({ image: i, entry, keys: keys.length, duration: r2(dur), note: t0 > 0 ? `times shifted by -${r2(t0)} s so the first key is at 0` : undefined });
   }

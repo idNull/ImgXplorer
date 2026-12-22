@@ -25,6 +25,8 @@ La app está terminada y comprobada en dispositivos reales: lee cómics, reprodu
 
 ## Próximas versiones
 
+- **[Plan de mejoras para la IA y para todos](plan-mejoras-ia.md):** trece mejoras que salieron de la prueba de «Criss #1». La primera: encuadres para horizontal y vertical a la vez.
+
 - **Más pruebas manuales por plataforma**, con la [lista de pruebas](lista-comprobacion.md) en CachyOS, Ubuntu con Nvidia y macOS.
 - **Estilo propio para la IA:** un cuadro en Ajustes → IA con tus preferencias (ritmo, sentido de lectura, carpeta de música…) que se añade a la guía que reciben Claude, Codex y Gemini.
 - **Más formas de instalar:** `.dmg` firmado y notarizado para macOS, y Flatpak para Linux.

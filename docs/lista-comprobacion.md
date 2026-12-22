@@ -87,6 +87,9 @@ Si algo falla, el registro está en `~/.local/share/com.imgxplorer.app/logs/` (L
 |---|---|---|---|
 | Plantilla «Cómic por viñetas» en todas las imágenes; reproducir (`P`) con pausa y velocidad | ☐ | ☐ | ☐ |
 | Con el vídeo en vertical, «▭ Forma: vídeo» en la barra del reproductor: bandas a los lados y el mismo encuadre que el MP4 | ☐ | ☐ | ☐ |
+| Planos de la IA en horizontal; cambiar a vertical: se encuadra solo, con los mismos tiempos («🎬 Planos» en el editor) | ☐ | ☐ | ☐ |
+| Retocar a mano en vertical, volver a horizontal y otra vez a vertical: el retoque sigue; «Volver a los planos» lo quita | ☐ | ☐ | ☐ |
+| Historia con planos en el móvil: en vertical y en horizontal encuadra bien cada viñeta | ☐ | ☐ | ☐ |
 | Corregir viñetas a mano | ☐ | ☐ | ☐ |
 | Editor (`E`): claves con `K`, grabar con `G`, mover y recortar clips | ☐ | ☐ | ☐ |
 | `Ctrl+Z` / `Ctrl+Mayús+Z` en todo lo anterior | ☐ | ☐ | ☐ |

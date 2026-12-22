@@ -18,6 +18,7 @@
   // Editor de timeline de la imagen actual: pista de cámara con clips y claves, cabezal,
   // captura de la vista (K), grabación del movimiento (G), biblioteca e inspector.
   import { onDestroy, untrack } from "svelte";
+  import { shotsState } from "../action/shots";
   import { errorText } from "../errors";
   import { invoke } from "@tauri-apps/api/core";
   import { wasm } from "../core";
@@ -148,6 +149,8 @@
 
   const item = $derived(store.item(entry));
   const own = $derived<Timeline | null>(item?.timeline?.camera?.length ? item.timeline : null);
+  /** La cámara sale de unos planos (`plan_shots`): automática para cada forma o retocada aquí. */
+  const shots = $derived(shotsState(item));
   const tpl = $derived(store.templateFor(entry));
   const view = $derived<Timeline>(own ?? generated ?? { camera: [] });
   const fromTemplate = $derived(!own && !!generated);
@@ -1212,6 +1215,12 @@
     {:else if own}
       <button onclick={() => size && (store.setTimeline(entry, size, null), (sel = null))} title={t("clearOwnHelp")}>{t("clearOwn")}</button>
     {/if}
+    {#if shots === "auto"}
+      <span class="shots" title={t("shotsAutoHelp")}>🎬 {t("shotsAuto")}</span>
+    {:else if shots === "edited"}
+      <span class="shots edited" title={t("shotsEditedHelp")}>✎ {t("shotsEdited")}</span>
+      <button onclick={() => (store.resetToShots(entry), (sel = null))} title={t("shotsResetHelp")}>{t("shotsReset")}</button>
+    {/if}
     <span class="status">
       {#if notice}{notice}{:else if free && view.camera.length}{t("freeView", { key: ek("keyframe") })}{/if}
     </span>
@@ -1453,6 +1462,8 @@
   .sep { width: 1px; height: 18px; background: var(--border); }
   .rec.on { background: #7f1d1d; border-color: #ef4444; color: #fecaca; }
   .rec { color: #fca5a5; }
+  .shots { font-size: 12px; color: #86efac; white-space: nowrap; cursor: help; }
+  .shots.edited { color: #fbbf24; }
   .status { flex: 1; min-width: 0; color: #fbbf24; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .body { flex: 1; min-height: 0; display: flex; }
   .library { flex: none; padding: 6px 8px; min-height: 0; box-sizing: border-box; }

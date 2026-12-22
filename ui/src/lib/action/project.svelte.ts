@@ -5,7 +5,8 @@
 import type { CastMember, Line } from "../voices/types";
 import { invoke } from "@tauri-apps/api/core";
 import type { TemplateRef } from "./catalog";
-import { audioOf, hasAudio, type AudioTracks, type Timeline } from "../editor/model";
+import { audioOf, hasAudio, type AudioTracks, type ClipInstance, type Timeline } from "../editor/model";
+import { cameraKey, planCamera, sameAspect, type SavedShots, type ShotPlan } from "./shots";
 import type { Fx } from "../fx/fx";
 import { normalize, type Adjust } from "../adjust/adjust";
 import { log } from "../log";
@@ -43,6 +44,8 @@ export interface Item {
   adjust?: Adjust;
   /** Guion para las voces con IA. */
   lines?: Line[];
+  /** Planos de los que salió la cámara: dan la cámara de cualquier forma de vídeo. */
+  shots?: SavedShots;
 }
 
 export interface ProjectData {
@@ -262,7 +265,7 @@ export class ProjectStore {
    * Timeline propia de la imagen (editor). Sustituye a cualquier plantilla. Vacía o `null`, la
    * imagen vuelve a usar la plantilla de todas.
    */
-  setTimeline(entry: string, size: [number, number], tl: Timeline | null) {
+  setTimeline(entry: string, size: [number, number], tl: Timeline | null, shots?: SavedShots | null) {
     if (!this.data) return;
     // El sonido y los efectos de la imagen no dependen de la cámara: se conservan aunque esta cambie.
     const audio = hasAudio(this.item(entry)?.timeline) ? this.item(entry)!.timeline!.audio : undefined;
@@ -279,13 +282,63 @@ export class ProjectStore {
       }
       it.timeline = tl;
       delete it.template;
+      // `undefined`: los planos se conservan (un retoque a mano se nota en su huella).
+      if (shots) it.shots = shots;
+      else if (shots === null) delete it.shots;
     } else {
+      const own = this.item(entry);
+      if (own) delete own.shots;
       const it = this.item(entry);
       if (it && (audio || fx)) it.timeline = { camera: [], ...(audio ? { audio } : {}), ...(fx ? { fx } : {}) };
       else if (it) delete it.timeline;
       this.prune();
     }
     this.changed();
+  }
+
+  /**
+   * La forma del vídeo cambió: la cámara de las imágenes con planos pasa a la nueva forma. Lo
+   * retocado a mano se guarda para cuando se vuelva a la forma anterior. Devuelve cuántas cambió.
+   */
+  reframeShots(aspect: number): number {
+    if (!this.data || this.readOnly) return 0;
+    let n = 0;
+    for (const it of this.data.items) {
+      const s = it.shots;
+      const cur = it.timeline?.camera;
+      if (!s || !cur?.length || sameAspect(s.aspect, aspect)) continue;
+      let gen: ClipInstance[];
+      try {
+        gen = planCamera($state.snapshot(s.plan) as ShotPlan, it.size, aspect);
+      } catch (e) {
+        log.warn("planos: no se pudo recalcular", it.entry, e);
+        continue;
+      }
+      const kept = (s.edited ?? []).filter((e) => !sameAspect(e.aspect, s.aspect));
+      if (cameraKey($state.snapshot(cur) as ClipInstance[]) !== s.key) kept.push({ aspect: s.aspect, camera: $state.snapshot(cur) as ClipInstance[] });
+      const own = kept.find((e) => sameAspect(e.aspect, aspect));
+      it.timeline!.camera = own?.camera ?? gen;
+      const rest = kept.filter((e) => e !== own);
+      if (rest.length) s.edited = rest;
+      else delete s.edited;
+      s.aspect = aspect;
+      s.key = cameraKey(gen);
+      n++;
+    }
+    if (n) this.changed();
+    return n;
+  }
+
+  /** Quita los retoques a mano de la cámara de esta forma y vuelve a la de los planos. */
+  resetToShots(entry: string): boolean {
+    const it = this.item(entry);
+    const s = it?.shots;
+    if (!it || !s || !it.timeline || this.readOnly) return false;
+    const gen = planCamera($state.snapshot(s.plan) as ShotPlan, it.size, s.aspect);
+    it.timeline.camera = gen;
+    s.key = cameraKey(gen);
+    this.changed();
+    return true;
   }
 
   /**

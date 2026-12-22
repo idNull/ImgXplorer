@@ -70,6 +70,8 @@ Es el proyecto de siempre, con tres diferencias que hace la exportación:
 
 Las coordenadas de cámara y de las viñetas son normalizadas (0..1), así que reducir una página no mueve nada.
 
+Si las imágenes llevan planos guardados (`items[].shots`, ver [format.md](format.md#planos-guardados)), el reproductor calcula la cámara para la forma de la pantalla. Un móvil en vertical encuadra cada viñeta con planos pensados para vertical, con los mismos tiempos y el mismo sonido.
+
 ### `computed.json`
 
 ```json

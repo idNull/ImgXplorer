@@ -12,7 +12,7 @@ use crate::templates::{Ctx, Keys, clamp_center, frame_rect};
 use serde::{Deserialize, Serialize};
 
 /// Un plano.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Shot {
     /// Qué encuadrar (normalizado). Sin rectángulo, la imagen entera.
@@ -57,7 +57,7 @@ fn default_max_zoom() -> f64 {
 }
 
 /// Cómo empieza y acaba la imagen.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Deserialize)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum Edge {
     /// Se ve la página entera antes del primer plano (o después del último).
@@ -67,7 +67,9 @@ pub enum Edge {
     Direct,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+/// Plan de planos de una imagen. Se guarda en el proyecto (`Item::shots`) para poder calcular la
+/// cámara de cualquier forma de vídeo sin volver a planificar.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ShotPlan {
     pub shots: Vec<Shot>,
@@ -220,6 +222,19 @@ mod tests {
         assert!((out.shots[1].hold - 5.6).abs() < 1e-9 && (out.shots[1].end - 7.6).abs() < 1e-9);
         assert!((out.duration - 9.4).abs() < 1e-9);
         assert!((out.timeline.duration() - out.duration).abs() < 1e-9);
+    }
+
+    #[test]
+    fn mismo_plan_mismos_tiempos_en_cualquier_forma() {
+        // Guardado y vuelto a leer (como en el proyecto), el plan da los mismos tiempos en
+        // horizontal y en vertical: los sonidos colocados por plano siguen cuadrando.
+        let p = ShotPlan { shots: vec![shot(Some(TOP), 3.0), shot(Some(DETAIL), 2.0)], start: Edge::Overview, end: Edge::Direct, overview_hold: 1.2 };
+        let back: ShotPlan = serde_json::from_str(&serde_json::to_string(&p).unwrap()).unwrap();
+        assert_eq!(back, p);
+        let (h, v) = (plan(&back, &ctx(16.0 / 9.0)), plan(&back, &ctx(9.0 / 16.0)));
+        assert_eq!(h.shots, v.shots);
+        assert!((h.duration - v.duration).abs() < 1e-9);
+        assert_ne!(h.timeline.evaluate(3.0, &NoClips), v.timeline.evaluate(3.0, &NoClips), "cada forma encuadra a su manera");
     }
 
     #[test]

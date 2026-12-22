@@ -160,6 +160,9 @@ biblioteca a los nombres largos).
   - *Reproducción* (de fábrica): la del visor al reproducir (el editor se oculta y el visor crece, así que sin marco el encuadre cambiaría). Si reproduces con la forma del vídeo, es la del vídeo.
   - *Vídeo*: la del vídeo que vas a exportar (por ejemplo 1080×1920 en vertical).
   - *Sin marco*.
+- **Planos que se adaptan a cada forma**: si la cámara de una imagen salió de unos planos (los de la IA, `plan_shots`), el editor lo indica con «🎬 Planos: se adaptan a cada forma».
+  - **Al cambiar de forma:** si cambias la forma del vídeo (horizontal, vertical o cuadrado), esas imágenes se vuelven a encuadrar solas, con los mismos tiempos, y un aviso dice cuántas. La reproducción, la exportación y el visor del móvil usan siempre los planos de su forma.
+  - **Si la retocas a mano:** sale «✎ Planos retocados en esta forma» y el retoque se guarda solo para esa forma. Las demás se siguen calculando de los planos, y el retoque vuelve al regresar a esa forma. **Volver a los planos** quita el retoque (se puede deshacer).
 - **Claves con la vista actual** (`K`): encuadra la imagen con el ratón, el touchpad o el teclado y pulsa `K`. La clave se guarda en el cabezal; si estás al final, el cabezal avanza 1 s para la siguiente. Pulsar `K` sobre una clave existente la sustituye.
 - **Grabar** (`G`): graba el movimiento real de la cámara mientras lo haces y lo guarda como clip ("Grabación 1"…). Se suaviza el temblor y se simplifica sin perder el ritmo. `G` o `Espacio` terminan, `Esc` descarta.
 - **Pista de cámara**:
@@ -372,7 +375,7 @@ Una IA puede montar el vídeo por ti: mira cada página y cada viñeta, les da e
 - **Qué puede hacer** (59 herramientas):
   - **Montar el cómic**: crear tu propio cómic con imágenes sueltas (por ejemplo, las que ha generado una IA de imágenes) y ordenar, añadir o quitar sus páginas (`create_comic`, `arrange_pages`).
   - **Ver**: la página con las viñetas numeradas en orden de lectura (occidental o manga), cada viñeta a alta resolución para leer el texto, y corregir viñetas mal detectadas.
-  - **Animar**: «planos de director» (viñeta, zona o página entera + segundos quieta + tiempo y curva de llegada + acercamiento lento); la app calcula las poses exactas para la forma del vídeo y quedan como keyframes normales, editables. También keyframes sueltos, plantillas y transiciones.
+  - **Animar**: «planos de director» (viñeta, zona o página entera + segundos quieta + tiempo y curva de llegada + acercamiento lento); la app calcula las poses exactas para la forma del vídeo y quedan como keyframes normales, editables. Los planos se guardan con la imagen, así que al cambiar de horizontal a vertical (o a cuadrado) la cámara se vuelve a encuadrar sola, con los mismos tiempos. También keyframes sueltos, plantillas y transiciones.
   - **Sonido**: biblioteca, buscar audio en la carpeta que le digas e importarlo, pistas, voces y efectos en el instante de cada plano, ambientes y música entre imágenes, efectos de audio y mezcla.
   - **Efectos especiales**: situaciones (explosión, puñetazo, sorpresa, flashback…) o efectos sueltos en el plano que toca y en el punto de la imagen donde ocurren, con sus **onomatopeyas** («¡BOOM!») y **subtítulos**, carteles o cartelas de narración.
   - **Voces con IA**: crear el reparto (una voz por personaje, descrita por su aspecto, o una de tu cuenta), escribir el guion de cada imagen con etiquetas de interpretación y su momento, estimar el coste y generar voces, gritos de fondo, efectos y música. Todo lo que gasta abre en la app el **resumen del pedido** y espera a que pulses Aceptar; si cancelas, no se envía nada.

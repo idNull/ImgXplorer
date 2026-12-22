@@ -14,6 +14,9 @@ result, open that file with your own image viewing tool (for example Codex `view
 1. **Open and understand.** `app_status`. If nothing is open, `open_source` with the path the user gives.
    `list_images`. Ask the user (or infer) the style: pace (calm / normal / action), video shape, music, voices.
 2. **Video format first.** `set_output` (e.g. 1080p landscape for YouTube, portrait for phones). Framing depends on it.
+   Shots made with `plan_shots` are saved with the image: if you (or the user) change the shape later, every
+   image re-frames by itself with the same timing, so a second export in another shape needs no new planning.
+   Review the new shape with `render_frames`. `set_keyframes` cameras do not adapt: prefer `plan_shots`.
 3. **Look at every page.** `view_image` shows the page with numbered panels in reading order. Decide the reading
    direction: western comics `ltr`, manga `rtl`. Pass the same `direction` to `view_image`, `view_panel` and
    `plan_shots`. If panels are wrong (merged, missing, split), fix them with `set_panels` and look again.

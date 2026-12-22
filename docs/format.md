@@ -97,6 +97,28 @@ Easing: `linear`, `ease-in`, `ease-out`, `ease-in-out`, `bounce`, `elastic`, `st
 - `fx`: efectos especiales visuales de la imagen (ver *Efectos especiales*). Igual que el sonido,
   pueden ir sin cámara.
 
+### Planos guardados
+
+`items[].shots` (opcional) guarda los planos de los que salió la cámara (`plan_shots`), para calcular la cámara de cualquier forma de vídeo sin volver a planificar:
+
+```json
+"shots": {
+  "plan": { "shots": [ { "rect": { "x": 0.03, "y": 0.02, "w": 0.94, "h": 0.25 }, "hold": 2.5, "move": 0.8,
+                         "easing": { "type": "ease-in-out" }, "margin": 0.04, "zoom": 1, "rot": 0, "push": 1.04, "maxZoom": 6 } ],
+            "start": "overview", "end": "direct", "overviewHold": 1.2 },
+  "aspect": 1.7778,
+  "key": "1x2k9f",
+  "edited": [ { "aspect": 0.5625, "camera": [ … ] } ]
+}
+```
+
+- **`plan`:** los planos, como en `crates/imgx-core/src/shots.rs`. El rectángulo, en coordenadas normalizadas; sin rectángulo, la página entera.
+- **`aspect`:** la proporción (ancho / alto) para la que está calculada `timeline.camera`.
+- **`key`:** huella de la cámara tal como salió de los planos. Si ya no coincide, se retocó a mano en esa forma.
+- **`edited`:** cámaras retocadas a mano en otras formas, que vuelven al regresar a esa forma.
+- **Otra forma:** la cámara de cualquier otra proporción se calcula con `plan`, con los mismos tiempos.
+- **Compatibilidad:** sin `shots`, todo funciona como antes. Una versión anterior abre el proyecto igual, con la cámara de `aspect`.
+
 ### Ajustes de imagen
 ```json
 "defaults": { …, "adjust": { "clean": 1 } },

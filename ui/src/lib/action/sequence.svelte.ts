@@ -6,7 +6,8 @@ import { wasm, type Size } from "../core";
 import { ambientSpecs } from "../audio/sync";
 import { FALLBACK, needsPanels, type TemplateRef } from "./catalog";
 import type { PlaySpec } from "./player";
-import type { ProjectStore } from "./project.svelte";
+import type { Item, ProjectStore } from "./project.svelte";
+import { timelineForAspect } from "./shots";
 
 export type Sequence = Omit<PlaySpec, "start" | "count" | "onIndex">;
 
@@ -30,7 +31,7 @@ export function projectSequence(store: ProjectStore, names: readonly string[], d
       const entry = names[i];
       const it = store.item(entry);
       const tpl = store.templateFor(entry);
-      if (!tpl && it?.timeline?.camera?.length) return new wasm.WasmTimeline(JSON.stringify($state.snapshot(it.timeline)));
+      if (!tpl && it?.timeline?.camera?.length) return new wasm.WasmTimeline(JSON.stringify(timelineForAspect($state.snapshot(it) as Item, aspect)));
       return fromTemplate(i, tpl ?? FALLBACK, size, aspect);
     },
     transitionOut(i) {

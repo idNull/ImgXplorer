@@ -306,6 +306,33 @@ pub struct Item {
     /// Guion para las voces con IA.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub lines: Vec<Line>,
+    /// Planos de los que salió la cámara (`plan_shots`): con ellos se calcula la cámara de
+    /// cualquier forma de vídeo (horizontal, vertical…) sin volver a planificar.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub shots: Option<SavedShots>,
+}
+
+/// Planos guardados de una imagen y para qué forma está calculada su cámara.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SavedShots {
+    pub plan: crate::shots::ShotPlan,
+    /// Proporción (ancho / alto) para la que se calculó `timeline.camera`.
+    pub aspect: f64,
+    /// Huella de la cámara tal como salió de los planos: si ya no coincide, se retocó a mano.
+    #[serde(default)]
+    pub key: String,
+    /// Cámaras retocadas a mano en otras formas (se recuperan al volver a esa forma).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub edited: Vec<AspectCamera>,
+}
+
+/// La cámara de una imagen para una forma de vídeo concreta.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AspectCamera {
+    pub aspect: f64,
+    pub camera: Vec<ClipInstance>,
 }
 
 /// Rectángulo en coordenadas normalizadas de imagen (0..1).
@@ -571,6 +598,16 @@ mod tests {
             panels: Some(vec![Rect { x: 0.1, y: 0.1, w: 0.4, h: 0.3 }]),
             adjust: Some(crate::adjust::Adjust { clean: 1.0, tone: crate::adjust::Tone::Gray, ..Default::default() }),
             lines: Vec::new(),
+            shots: Some(SavedShots {
+                plan: serde_json::from_value(serde_json::json!({
+                    "shots": [{ "rect": { "x": 0.1, "y": 0.1, "w": 0.4, "h": 0.3 }, "hold": 2.5, "move": 0.6, "push": 1.04 }],
+                    "start": "overview"
+                }))
+                .unwrap(),
+                aspect: 16.0 / 9.0,
+                key: "abc".into(),
+                edited: vec![AspectCamera { aspect: 9.0 / 16.0, camera: Vec::new() }],
+            }),
         });
         p.defaults.adjust = Some(crate::adjust::Adjust { saturation: -0.3, ..Default::default() });
         let back = Project::from_json(&p.to_json()).unwrap();

@@ -28,7 +28,8 @@
   import { removeRect, type PanelEdit } from "./lib/viewer/panelEdit";
   import ActionPanel from "./lib/action/ActionPanel.svelte";
   import PlayerBar from "./lib/action/PlayerBar.svelte";
-  import { ProjectStore, type LoadedProject } from "./lib/action/project.svelte";
+  import { ProjectStore, type Item, type LoadedProject } from "./lib/action/project.svelte";
+  import { timelineForAspect } from "./lib/action/shots";
   import { FALLBACK, needsPanels, type TemplateRef } from "./lib/action/catalog";
   import type { PlayerInfo } from "./lib/action/player";
   import type { ViewerStatus } from "./lib/viewer/types";
@@ -553,7 +554,7 @@
     const entry = source!.entries[i].name;
     const it = store.item(entry);
     const tpl = store.templateFor(entry);
-    if (!tpl && it?.timeline?.camera?.length) return new wasm.WasmTimeline(JSON.stringify($state.snapshot(it.timeline)));
+    if (!tpl && it?.timeline?.camera?.length) return new wasm.WasmTimeline(JSON.stringify(timelineForAspect($state.snapshot(it) as Item, aspect)));
     return templateTimeline(i, tpl ?? FALLBACK, size, aspect);
   }
 
@@ -1242,6 +1243,24 @@
     if (diag) diag.previousCrash = null;
     invoke("dismiss_crash_notice");
   }
+
+  // Al cambiar la forma del vídeo (o al abrir un proyecto hecho en otra), las imágenes animadas
+  // con planos pasan a la nueva forma: no hay que volver a planificar.
+  const outAspect = $derived.by(() => {
+    const v = videoPixels(prefs.settings.video);
+    return v.w / v.h;
+  });
+  $effect(() => {
+    const aspect = outAspect;
+    if (!prefs.loaded || !store.data) return;
+    untrack(() => {
+      const n = store.reframeShots(aspect);
+      if (n) {
+        const v = videoPixels(prefs.settings.video);
+        say(t("shotsReframed", { n, w: v.w, h: v.h }));
+      }
+    });
+  });
 
   // Control por IA: Rust no atiende a la IA hasta saber si el usuario lo permite.
   $effect(() => {

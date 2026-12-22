@@ -302,7 +302,7 @@
   },
   {
     "name": "set_output",
-    "description": "Video format. Set it BEFORE planning shots: framing depends on the aspect ratio. Presets: 720p, 1080p, 1440p, 4k with shape landscape (16:9), portrait (9:16) or square; or exact width/height.",
+    "description": "Video format. Set it before planning shots. Presets: 720p, 1080p, 1440p, 4k with shape landscape (16:9), portrait (9:16) or square; or exact width/height. Changing the shape later re-frames every image animated with plan_shots automatically (same timing); images animated with set_keyframes keep their old framing.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -346,7 +346,7 @@
   },
   {
     "name": "plan_shots",
-    "description": "Animate an image as a list of camera shots (replaces its camera animation, keeps its sounds). For each shot say what to frame (a panel number, a region, or the whole page) and how long to stay; the app computes exact camera poses for the video aspect. Returns the start/hold/end time of every shot, used to place sounds.",
+    "description": "Animate an image as a list of camera shots (replaces its camera animation, keeps its sounds). For each shot say what to frame (a panel number, a region, or the whole page) and how long to stay; the app computes exact camera poses for the video aspect. The shots are saved with the image, so the camera re-frames by itself for any other video shape (landscape, portrait, square) with the same timing: no need to plan again after set_output. Returns the start/hold/end time of every shot, used to place sounds.",
     "inputSchema": {
       "type": "object",
       "properties": {
