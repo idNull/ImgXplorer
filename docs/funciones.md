@@ -145,6 +145,7 @@ botón 🎬 o la tecla `A`.
   - Pausa, pasos (inicio de cada movimiento), ±1 s, imagen anterior o siguiente, velocidad de 0,5× a 2×.
   - Si haces zoom o mueves la imagen a mano, la animación se detiene; un segundo después de soltar, la cámara vuelve sola a donde estaba y sigue.
   - Si cambias el tamaño de la ventana, los encuadres se recalculan. Los cambios de plantilla o de parámetros se aplican al momento, también mientras se reproduce.
+  - **Forma** (botón ▭ de la barra del reproductor): *ventana* (de fábrica) usa toda la ventana; *vídeo* encaja la reproducción en la forma del vídeo que vas a exportar (por ejemplo 1080×1920 en vertical), con bandas negras a los lados, así que ves exactamente lo que saldrá en el vídeo. Se recuerda.
 - **Deshacer y rehacer** (`Ctrl+Z` / `Ctrl+Mayús+Z`) cualquier cambio del Modo Acción y del editor; un arrastre completo cuenta como un solo paso.
 - **Guardado automático** en un archivo `.imgx` junto al original (`Tomo 1.cbz.imgx`, o `.imgxplorer.imgx` dentro de la carpeta). Si ahí no se puede escribir, va al directorio de datos de la app. Un archivo de una versión más nueva no se sobrescribe.
 
@@ -156,7 +157,7 @@ La biblioteca y el inspector se ensanchan arrastrando su borde (doble clic o el 
 biblioteca a los nombres largos).
 
 - **Marco** (▭, arriba en el editor): el visor se estrecha a la proporción final y lo que ves dentro del recuadro ámbar es exactamente lo que se verá.
-  - *Reproducción* (de fábrica): la del visor al reproducir (el editor se oculta y el visor crece, así que sin marco el encuadre cambiaría).
+  - *Reproducción* (de fábrica): la del visor al reproducir (el editor se oculta y el visor crece, así que sin marco el encuadre cambiaría). Si reproduces con la forma del vídeo, es la del vídeo.
   - *Vídeo*: la del vídeo que vas a exportar (por ejemplo 1080×1920 en vertical).
   - *Sin marco*.
 - **Claves con la vista actual** (`K`): encuadra la imagen con el ratón, el touchpad o el teclado y pulsa `K`. La clave se guarda en el cabezal; si estás al final, el cabezal avanza 1 s para la siguiente. Pulsar `K` sobre una clave existente la sustituye.
@@ -234,9 +235,10 @@ Pon voz a los personajes con una IA externa, [ElevenLabs](https://elevenlabs.io)
     - Contador de caracteres, **⏱ inicio** (vacío: detrás de la frase anterior; ⌖ lo pone en el cabezal), ▲▼ para reordenar y 🗑 para borrar la frase con su clip.
     - Estado de cada frase: **borrador**, **generada** o **cambiada** (si cambias el texto, el personaje o su voz después de generarla).
     - **Revisar y generar** pide solo las frases nuevas o cambiadas. **↻ Otra toma** vuelve a pedir esa frase con otra interpretación.
-  - **Sonidos**: **efectos** (0,5–30 s, con opción de bucle para ambientes) y **música** (3 s a 10 min, instrumental o no) a partir de una descripción. Van a la biblioteca de sonidos («Generados con IA») o directamente al cabezal.
+  - **Sonidos**: **efectos** (0,5–30 s, con opción de bucle para ambientes) y **música** (3 s a 10 min, instrumental o no) a partir de una descripción. Van a la biblioteca de sonidos («Generados con IA») o directamente al cabezal. Los efectos llegan muy flojos del proveedor, así que se suben solos a un nivel de trabajo (unos −20 dBFS de media en lo que suena, sin pasar de −1 dBFS de pico ni subir más de 30 dB).
 - **Resumen del pedido**: antes de enviar nada se ve la lista exacta de fragmentos, con sus caracteres y el coste aproximado. Se puede quitar o retocar cualquiera, y lo **ya generado** sale gratis. Nada se envía sin pulsar «Generar».
-- **Colocación**: cada frase queda como clip en la pista de voz, uno detrás de otro y sin pisarse, con el color de su personaje. La imagen dura lo que sus voces. Una toma nueva sustituye el sonido de su clip sin moverlo ni quitarle los efectos; si es más larga, las voces generadas que van detrás se corren lo justo.
+  - Si lo pide una IA, el resumen dice hasta qué hora espera ella (20 minutos). Pasado ese tiempo, el pedido se retira solo y un aviso lo dice: no se genera ni se gasta nada, y la IA puede volver a pedirlo.
+- **Colocación**: cada frase queda como clip en la pista de voz, uno detrás de otro y sin pisarse, con el color de su personaje. Si hay una pista de voz que se llama como el personaje (sin importar mayúsculas ni acentos), sus frases van a esa pista, con su volumen y sus efectos; si no, a la primera. La imagen dura lo que sus voces. Una toma nueva sustituye el sonido de su clip sin moverlo ni quitarle los efectos; si es más larga, las voces generadas que van detrás se corren lo justo.
 - **Control del gasto**:
   - **Caché**: la misma frase con la misma voz, modelo y ajustes no se vuelve a pagar.
   - **Tope por sesión** de caracteres de voz (5000 de fábrica; 0 = sin tope).
@@ -363,7 +365,8 @@ Una IA puede montar el vídeo por ti: mira cada página y cada viñeta, les da e
   - También desde la terminal: `imgxplorer --mcp-install` (todas) o `imgxplorer --mcp-install claude|codex|gemini`, y `--mcp-uninstall`.
   - Los instaladores de Linux y Mac lo preguntan al final (solo si tienes alguna IA, y no hacen nada si no dices que sí).
   - Si la app cambia de sitio (otra versión del AppImage, reinstalada), la fila sale como «ruta antigua» con un botón **Actualizar**.
-- **Permiso**: el control viene **apagado**; se enciende con *Permitir el control por IA* (o solo al conectar la primera IA). Apagado, ninguna IA puede tocar nada.
+- **Permiso**: el control viene **apagado**; se enciende en **⚙ Ajustes → pestaña IA → *Permitir el control por IA*** (o solo al conectar la primera IA). Apagado, ninguna IA puede tocar nada.
+  - Si una IA intenta hacer algo con el control apagado, aparece un aviso bajo la cabecera con **Activar el control por IA** (un clic), **Ver ajustes de IA** y **Ahora no** (calla el aviso 10 minutos). Si apagas tú el control (o pulsas **Detener la IA**), tampoco vuelve a avisar en 10 minutos. La IA recibe el mismo camino exacto para decírtelo.
 - **Mientras trabaja**: en la cabecera aparece **🤖 IA** con lo que va haciendo y un botón **Detener la IA**. Ves cada cambio en directo y todo se deshace con `Ctrl+Z`. Si la app está cerrada, la IA la abre.
 - **Empezar**: abre una sesión nueva de tu IA y pídeselo con tus palabras, por ejemplo: «Usa imgxplorer para montar un vídeo de este cómic: ~/Cómics/capitulo1.cbz. Ritmo tranquilo, lluvia suave de fondo y efectos donde haya acción. Revisa y exporta en 1080p». En *Ajustes → IA* hay una frase de ejemplo para copiar.
 - **Qué puede hacer** (59 herramientas):

@@ -28,6 +28,8 @@ export interface Settings {
   lastDir: string;
   /** Marco del editor: la proporción de la reproducción, la del vídeo o ninguno. */
   editorFrame: FrameMode;
+  /** Forma del visor al reproducir: la de la ventana o la del vídeo que se exportará (con bandas). */
+  playShape: PlayShape;
   /** Anchos (px) de las columnas de biblioteca e inspector del editor. */
   libWidth: number;
   inspectorWidth: number;
@@ -71,6 +73,7 @@ export interface Settings {
 }
 
 export type FrameMode = "playback" | "video" | "off";
+export type PlayShape = "window" | "video";
 
 export type VideoSize = "720p" | "1080p" | "1440p" | "4k" | "custom";
 export type VideoShape = "landscape" | "portrait" | "square";
@@ -155,6 +158,7 @@ export const DEFAULT_SETTINGS: Settings = {
   fileDialog: "auto",
   lastDir: "",
   editorFrame: "playback",
+  playShape: "window",
   libWidth: LIB_WIDTH.def,
   inspectorWidth: INSPECTOR_WIDTH.def,
   editorHeight: EDITOR_HEIGHT.def,
@@ -195,6 +199,7 @@ function clean(raw: unknown): Settings {
   if (typeof r.lastDir === "string") s.lastDir = r.lastDir;
   if (r.editorFrame === "playback" || r.editorFrame === "video" || r.editorFrame === "off") s.editorFrame = r.editorFrame;
   else if (r.editorFrame === false) s.editorFrame = "off";
+  if (r.playShape === "window" || r.playShape === "video") s.playShape = r.playShape;
   s.video = cleanVideo(r.video);
   const width = (v: unknown, w: { min: number; max: number; def: number }) =>
     typeof v === "number" && Number.isFinite(v) ? Math.round(Math.min(w.max, Math.max(w.min, v))) : w.def;

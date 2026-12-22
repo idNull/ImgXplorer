@@ -48,7 +48,7 @@ Los nombres y las descripciones están en inglés, que es lo que mejor entienden
 | Cómics propios | `create_comic` (con imágenes sueltas, o una copia ordenada de lo abierto con `fromOpen`), `arrange_pages` (ordenar, añadir y quitar páginas) |
 | Ver | `view_image` (página con viñetas numeradas), `view_panel` (viñeta o zona a alta resolución), `get_panels`, `set_panels` |
 | Animar | `set_output`, `plan_shots`, `get_timeline`, `set_keyframes`, `apply_template`, `set_transition`, `set_hold_between` |
-| Sonido | `list_sounds`, `find_audio_files`, `import_sounds`, `list_tracks`, `add_track`, `edit_track`, `add_audio`, `edit_audio`, `remove_audio`, `add_ambient`, `edit_ambient`, `remove_ambient`, `set_mix`, `effects_catalog` |
+| Sonido | `list_sounds`, `find_audio_files`, `import_sounds`, `list_tracks`, `add_track`, `edit_track`, `add_audio`, `edit_audio` (también cambia el sonido de un clip con `sound`, sin moverlo de sitio, pista ni efectos), `remove_audio`, `add_ambient`, `edit_ambient`, `remove_ambient`, `set_mix`, `effects_catalog` |
 | Ajustes de imagen | `get_adjust`, `set_adjust` (limpiar escaneo, brillo, contraste, color, nitidez, blanco y negro o sepia; una imagen o todas) |
 | Efectos especiales | `fx_catalog`, `add_fx` (situación o efecto suelto, en segundos o en un plano de `plan_shots` con desfase, y con punto), `edit_fx`, `remove_fx` |
 | Voces con IA | `cast_get`, `cast_set`, `voice_list`, `voice_design`, `script_get`, `script_set`, `voices_estimate`, `voices_generate`, `sfx_generate`, `music_generate` |
@@ -102,7 +102,9 @@ La IA decide **qué** encuadrar y **cuánto tiempo**; las poses las calcula `img
 - **Lo que gasta** (`voice_design`, `voices_generate`, `sfx_generate`, `music_generate`) abre en la app el **resumen del pedido** y espera a que el usuario pulse Aceptar. Si cancela, la herramienta devuelve un error y no se envía nada. Solo se salta el resumen si todo sale de la caché o si cabe en el «presupuesto que la IA puede gastar sin preguntar» (Ajustes → Voces IA, 0 de fábrica).
 - **La clave** no la ve la IA ni la interfaz: la usa Rust (`src-tauri/src/voices/`), que es quien llama a ElevenLabs.
 - **Caché**: la misma frase con la misma voz, modelo y ajustes no se vuelve a pagar. «Otra toma» usa otra semilla.
-- **Tiempo máximo**: estas herramientas esperan hasta 20 minutos (aprobación más generación).
+- **Tiempo máximo**: estas herramientas esperan hasta 20 minutos (aprobación más generación). El resumen del pedido enseña hasta qué hora; si nadie lo acepta a tiempo, la app lo retira sola (evento `mcp-expired`) y avisa, y la IA recibe un error que lo explica. Las llamadas que esperaban detrás ya no se quedan atascadas.
+- **Pistas por personaje**: `voices_generate` deja las frases de cada personaje en la pista de voz que se llame como él, si existe (créala con `add_track` y su `name`); si no, en la primera.
+- **Nivel de los efectos**: `sfx_generate` sube los efectos a unos −20 dBFS de media en lo que suena (pico máximo −1 dBFS, +30 dB como mucho) y los guarda como WAV. La música y las voces no se tocan.
 
 **Plantilla para pedírselo a tu IA:**
 
@@ -141,6 +143,7 @@ En la app: **Ajustes → IA → Conectar**. Desde la terminal: `imgxplorer --mcp
 - **Probar**: arranca el puente con la ruta registrada, pide la lista de herramientas y `app_status`.
 - **Gemini CLI**: solo activa servidores MCP en carpetas de confianza.
 - **ChatGPT en la web**: solo admite servidores remotos por HTTPS, así que no se usa (habría que abrir el ordenador a internet). Con una cuenta de ChatGPT se usa Codex.
+- **Control por IA apagado**: si una IA llama con *Permitir el control por IA* apagado, recibe el código `disabled` con el camino exacto (⚙ Ajustes → pestaña IA → «Permitir el control por IA») y la app enseña un aviso con un botón para activarlo.
 - **Permisos**: conectar no da permisos especiales. Cada IA sigue pidiendo confirmación antes de usar las herramientas, salvo que el usuario le diga que no lo haga.
 
 ## Pruebas

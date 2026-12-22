@@ -38,6 +38,7 @@
   import { log } from "./lib/log";
   import { startMcp } from "./lib/mcp/host.svelte";
   import McpBadge from "./lib/mcp/McpBadge.svelte";
+  import AiOffNotice from "./lib/mcp/AiOffNotice.svelte";
   import AdjustPanel from "./lib/adjust/AdjustPanel.svelte";
   import { adjustUniforms, normalize, type Night } from "./lib/adjust/adjust";
   import { levels } from "./lib/adjust/levels.svelte";
@@ -402,7 +403,7 @@
   let viewMenu = $state<{ x: number; y: number } | null>(null);
   /** Ayuda de atajos (?) y pestaña con la que se abren los ajustes. */
   let helpOpen = $state(false);
-  let settingsTab = $state<"general" | "keys" | "voices">("general");
+  let settingsTab = $state<"general" | "keys" | "ai" | "voices">("general");
   /** Zona elegida con Mayús + arrastrar. */
   let selection = $state<Box | null>(null);
   /** Lo que se ve, apuntado al abrir «Guardar como» (antes de que el diálogo cambie nada). */
@@ -869,22 +870,38 @@
   let stageW = $state(0);
   let stageH = $state(0);
   let editorH = $state(0);
-  // Con el marco "vídeo", la proporción es la del vídeo que se exportará.
+  // Con el marco "vídeo", la proporción es la del vídeo que se exportará. Al reproducir con la
+  // forma del vídeo (`playShape`), el visor se encaja en esa proporción con bandas negras (se ve lo
+  // mismo que en el vídeo exportado), y el marco "reproducción" del editor también es esa.
   const frame = $derived.by(() => {
+    if (!stageW || !stageH) return null;
+    const playVideo = prefs.settings.playShape === "video";
+    if (playerInfo) {
+      if (!playVideo) return null;
+      const v = videoPixels(prefs.settings.video);
+      return { ...fitIn(v.w / v.h, stageW, stageH), pw: v.w, ph: v.h, video: true, play: true };
+    }
     const mode = prefs.settings.editorFrame;
-    if (!editorShown || mode === "off" || !stageW || !stageH || !editorH) return null;
-    const video = mode === "video" ? videoPixels(prefs.settings.video) : null;
+    if (!editorShown || mode === "off" || !editorH) return null;
+    const video = mode === "video" || playVideo ? videoPixels(prefs.settings.video) : null;
     const pw = video?.w ?? stageW;
     const ph = video?.h ?? stageH + editorH;
-    const aspect = pw / ph;
-    let w = stageW;
-    let h = Math.round(stageW / aspect);
-    if (h > stageH) {
-      h = stageH;
-      w = Math.max(1, Math.round(stageH * aspect));
-    }
-    return { x: Math.round((stageW - w) / 2), y: Math.round((stageH - h) / 2), w, h, pw, ph, video: !!video };
+    return { ...fitIn(pw / ph, stageW, stageH), pw, ph, video: !!video, play: false };
   });
+  /** El rectángulo más grande con esa proporción, centrado en `w`×`h`. */
+  function fitIn(aspect: number, sw: number, sh: number) {
+    let w = sw;
+    let h = Math.round(sw / aspect);
+    if (h > sh) {
+      h = sh;
+      w = Math.max(1, Math.round(sh * aspect));
+    }
+    return { x: Math.round((sw - w) / 2), y: Math.round((sh - h) / 2), w, h };
+  }
+  function togglePlayShape() {
+    prefs.settings.playShape = prefs.settings.playShape === "video" ? "window" : "video";
+    prefs.saveSettings();
+  }
   /** Primera tecla de una acción del visor, para los títulos de los botones. */
   const kt = (a: ViewerAction) => {
     const k = keysFor(prefs.settings.keys, "viewer", a)[0];
@@ -1377,6 +1394,8 @@
     <button data-tour="settings" onclick={() => { settingsTab = "general"; settingsOpen = true; }} title="{t('settings')}{kt('settings')}">⚙</button>
   </header>
 
+  <AiOffNotice onsettings={() => { settingsTab = "ai"; settingsOpen = true; }} onenabled={() => say(t("aiTurnedOn"))} />
+
   {#if diag?.previousCrash}
     <div class="crash" role="alert">
       <span>
@@ -1389,8 +1408,8 @@
   {/if}
 
   <div class="body">
-  <section class="stage" class:framed={!!frame} bind:clientWidth={stageW} bind:clientHeight={stageH}>
-    <div class="frame" class:framed={!!frame} style:left={frame ? `${frame.x}px` : null} style:top={frame ? `${frame.y}px` : null}
+  <section class="stage" class:framed={!!frame && !frame.play} class:bands={!!frame?.play} bind:clientWidth={stageW} bind:clientHeight={stageH}>
+    <div class="frame" class:framed={!!frame} class:play={!!frame?.play} style:left={frame ? `${frame.x}px` : null} style:top={frame ? `${frame.y}px` : null}
       style:width={frame ? `${frame.w}px` : null} style:height={frame ? `${frame.h}px` : null}>
     <Viewer
       bind:this={viewer}
@@ -1412,7 +1431,7 @@
       onselect={(b) => (selection = b)}
       oncontext={(x, y) => source?.entries.length && (viewMenu = { x, y })}
     />
-    {#if frame}<span class="frame-tag" title={t("frameHelp")}>{t(frame.video ? "frameTagVideo" : "frameTag", { w: frame.pw, h: frame.ph })}</span>{/if}
+    {#if frame && !frame.play}<span class="frame-tag" title={t("frameHelp")}>{t(frame.video ? "frameTagVideo" : "frameTag", { w: frame.pw, h: frame.ph })}</span>{/if}
     </div>
     {#if adjustOpen && source}
       <AdjustPanel {store} entry={curEntry} size={curSize} {analyzing} onclose={() => (adjustOpen = false)} />
@@ -1457,7 +1476,8 @@
       <div class="panel-hint toast">{toast}</div>
     {/if}
     {#if playerInfo && source}
-      <PlayerBar info={playerInfo} count={source.entries.length} player={() => viewer.playback()} onstop={() => viewer.stop()} onmute={toggleMute} />
+      <PlayerBar info={playerInfo} count={source.entries.length} player={() => viewer.playback()} onstop={() => viewer.stop()} onmute={toggleMute}
+        videoShape={prefs.settings.playShape === "video"} video={videoPixels(prefs.settings.video)} onshape={togglePlayShape} />
     {/if}
     {#if opening}
       <div class="hint">{t("loading")}</div>
@@ -1669,6 +1689,8 @@
   .stage.framed { background: repeating-linear-gradient(135deg, #07080a 0 10px, #0d0f13 10px 20px); }
   .frame { position: absolute; inset: 0; }
   .frame.framed { right: auto; bottom: auto; box-shadow: 0 0 0 1px rgb(251 191 36 / 0.7); }
+  .frame.framed.play { box-shadow: none; }
+  .stage.bands { background: #000; }
   .frame-tag {
     position: absolute; left: 6px; bottom: 6px; padding: 1px 6px; border-radius: 4px; font-size: 11px; pointer-events: none;
     background: rgb(0 0 0 / 0.6); color: #fde68a;

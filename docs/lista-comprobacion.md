@@ -86,6 +86,7 @@ Si algo falla, el registro está en `~/.local/share/com.imgxplorer.app/logs/` (L
 | Comprobación | CachyOS | Ubuntu Nvidia | Mac M1 |
 |---|---|---|---|
 | Plantilla «Cómic por viñetas» en todas las imágenes; reproducir (`P`) con pausa y velocidad | ☐ | ☐ | ☐ |
+| Con el vídeo en vertical, «▭ Forma: vídeo» en la barra del reproductor: bandas a los lados y el mismo encuadre que el MP4 | ☐ | ☐ | ☐ |
 | Corregir viñetas a mano | ☐ | ☐ | ☐ |
 | Editor (`E`): claves con `K`, grabar con `G`, mover y recortar clips | ☐ | ☐ | ☐ |
 | `Ctrl+Z` / `Ctrl+Mayús+Z` en todo lo anterior | ☐ | ☐ | ☐ |
@@ -115,6 +116,8 @@ Si algo falla, el registro está en `~/.local/share/com.imgxplorer.app/logs/` (L
 | Las voces quedan en la pista de voz, una detrás de otra; «↻ Otra toma» | ☐ | ☐ | ☐ |
 | Pedir lo mismo otra vez sale de la caché («ya generado») | ☐ | ☐ | ☐ |
 | Un efecto y una música desde la pestaña «Sonidos» | ☐ | ☐ | ☐ |
+| El efecto generado suena a un volumen normal, no flojo | ☐ | ☐ | ☐ |
+| Con una pista de voz llamada como un personaje, sus frases van a esa pista | ☐ | ☐ | ☐ |
 
 ## Control por IA
 
@@ -124,6 +127,8 @@ Si algo falla, el registro está en `~/.local/share/com.imgxplorer.app/logs/` (L
 | Pedirle que anime una página y ponga un ambiente: se ve en directo y se deshace | ☐ | ☐ | ☐ |
 | Pedirle voces: enseña el pedido y espera a «Generar» | ☐ | ☐ | ☐ |
 | «Detener la IA» corta la conexión | ☐ | ☐ | ☐ |
+| Con el control apagado, pedirle algo: sale el aviso y «Activar el control por IA» lo enciende | ☐ | ☐ | ☐ |
+| Dejar un pedido de la IA sin aceptar 20 min: se retira solo y avisa | ☐ | ☐ | ☐ |
 | Pedirle que cree un cómic con unas imágenes sueltas y que mueva una página | ☐ | ☐ | ☐ |
 
 ## Exportar

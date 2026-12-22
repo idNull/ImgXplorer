@@ -178,4 +178,6 @@ promise it is done before the tool returns. If they cancel, ask what to change; 
 - You cannot hear: rely on names, durations, `sound_report`, and the user's ears.
 - Respect what the user already did: before replacing an image's animation or sounds, check `get_timeline`, and
   ask if it looks hand-made. Everything can be undone with `undo`.
-- If a tool says AI control is turned off, ask the user to enable it in imgxplorer: Settings → AI control.
+- If a tool says AI control is turned off, the app shows the user a notice with a button to turn it on. If they do
+  not see it, give them the exact path: in the imgxplorer app, ⚙ Settings → AI tab → "Allow AI control" (in Spanish:
+  ⚙ Ajustes → pestaña IA → «Permitir el control por IA»). Then call the tool again.

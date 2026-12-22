@@ -863,6 +863,16 @@ export class McpTools {
     let after: AudioClip | null = null;
     // Se valida sobre una copia: si algo falla no queda nada a medias.
     const copy = JSON.parse(JSON.stringify(this.store.audioFor(entry)[bus][index])) as AudioClip;
+    // Otro sonido: el clip se queda en su sitio, pista y efectos; el recorte y la duración pasan a
+    // los del sonido nuevo (salvo que se den), y el nombre puesto a mano para el viejo se quita.
+    const other = str(a, "sound");
+    if (other !== undefined && other !== copy.sound) {
+      const s = this.sound(other);
+      copy.sound = s.id;
+      copy.trimIn = 0;
+      copy.duration = Math.max(0.05, s.seconds);
+      if (a.name === undefined && !copy.gen) delete copy.name;
+    }
     this.applyClip(copy, a, bus, sounds.get(copy.sound)?.seconds ?? copy.trimIn + copy.duration);
     this.edit(() =>
       this.store.editAudio(entry, size, (t: AudioTracks) => {

@@ -49,13 +49,18 @@ pub struct Host(Arc<Shared>);
 #[derive(Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 struct Activity {
-    /// `connected`, `disconnected` o `call`.
+    /// `connected`, `disconnected`, `call` o `refused` (llamada con el control por IA apagado).
     kind: &'static str,
     #[serde(skip_serializing_if = "Option::is_none")]
     tool: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     ok: Option<bool>,
     connections: usize,
+}
+
+/// Herramientas que piden al usuario que acepte un pedido (voces, efectos, música).
+fn is_order(tool: &str) -> bool {
+    matches!(tool, "voices_generate" | "voice_design" | "sfx_generate" | "music_generate")
 }
 
 /// Tiempo máximo de cada herramienta en la interfaz.
@@ -159,10 +164,14 @@ fn handle(app: &AppHandle, host: &Shared, call: Call) -> Reply {
     match *host.enabled.lock().unwrap() {
         None => return Reply::fail(call.id, "starting", "imgxplorer is still starting"),
         Some(false) => {
+            // La app enseña un aviso con un botón para activarlo.
+            activity(app, host, "refused", Some(call.tool.clone()), Some(false));
             return Reply::fail(
                 call.id,
                 "disabled",
-                "AI control is turned off in imgxplorer. Ask the user to turn it on in imgxplorer: Settings → AI control.",
+                "AI control is turned off in imgxplorer. The app is now showing the user a notice with a button to turn it on. \
+                 If they cannot see it, the exact path is: in the imgxplorer app, ⚙ Settings → AI tab → \"Allow AI control\" \
+                 (in Spanish: ⚙ Ajustes → pestaña IA → «Permitir el control por IA»). Ask the user to turn it on, then call the tool again.",
             );
         }
         Some(true) => {}
@@ -170,7 +179,8 @@ fn handle(app: &AppHandle, host: &Shared, call: Call) -> Reply {
     let id = host.next.fetch_add(1, Ordering::Relaxed) + 1;
     let (tx, rx) = channel();
     host.pending.lock().unwrap().insert(id, tx);
-    let payload = serde_json::json!({ "id": id, "tool": call.tool, "args": call.args });
+    // `timeout`: segundos que esperará la IA (la interfaz lo enseña en el pedido).
+    let payload = serde_json::json!({ "id": id, "tool": call.tool, "args": call.args, "timeout": timeout(&call.tool).as_secs() });
     if let Err(e) = app.emit("mcp-call", payload) {
         host.pending.lock().unwrap().remove(&id);
         return Reply::fail(call.id, "", e.to_string());
@@ -183,7 +193,26 @@ fn handle(app: &AppHandle, host: &Shared, call: Call) -> Reply {
             Reply { id: call.id, ok: true, text: r.text, images, ..Default::default() }
         }
         Ok(r) => Reply::fail(call.id, "", if r.error.is_empty() { "error".to_owned() } else { r.error }),
-        Err(_) => Reply::fail(call.id, "", format!("{} took too long (the app did not answer)", call.tool)),
+        Err(_) => {
+            // Si la interfaz sigue esperando al usuario (un pedido de voces sin aceptar), que lo
+            // retire: aceptarlo después ya no serviría a nadie.
+            let _ = app.emit("mcp-expired", serde_json::json!({ "id": id, "tool": call.tool }));
+            let secs = timeout(&call.tool).as_secs();
+            Reply::fail(
+                call.id,
+                "",
+                if is_order(&call.tool) {
+                    format!(
+                        "{} took too long ({} min): if the user had not accepted the request yet, it was withdrawn in the app and nothing was generated or spent. \
+                         If it was already generating, it may still finish: check with script_get, list_sounds or summary before asking again.",
+                        call.tool,
+                        secs / 60
+                    )
+                } else {
+                    format!("{} took too long (the app did not answer)", call.tool)
+                },
+            )
+        }
     }
 }
 

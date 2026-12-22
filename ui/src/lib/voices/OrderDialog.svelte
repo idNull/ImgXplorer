@@ -30,6 +30,8 @@
   }
   const ICON = { speech: "🗣", sfx: "💥", music: "🎵", design: "🎙" };
   const icon = (r: OrderRow) => ICON[r.item.kind];
+  /** Hora hasta la que espera la IA (después el pedido se retira solo). */
+  const until = $derived(order.deadline ? new Date(order.deadline).toLocaleTimeString(prefs.settings.lang === "en" ? "en-GB" : "es-ES", { hour: "2-digit", minute: "2-digit" }) : null);
   const money = (v: number) => (v < 0.01 && v > 0 ? "< 0,01 $" : `${v.toFixed(2).replace(".", prefs.settings.lang === "en" ? "." : ",")} $`);
 
   function accept() {
@@ -59,6 +61,7 @@
       <header>
         <b>🗣 {t("voicesOrderTitle")}</b>
         {#if order.fromAi}<span class="ai">🤖 {t("voicesOrderFromAi")}</span>{/if}
+        {#if until}<span class="ai" title={t("voicesOrderUntilHelp")}>⏱ {t("voicesOrderUntil", { time: until })}</span>{/if}
       </header>
       <p class="note">{real ? t("voicesOrderHelp") : t("voicesOrderMock")}</p>
       <ul>

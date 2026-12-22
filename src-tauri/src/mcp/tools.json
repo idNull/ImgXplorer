@@ -956,7 +956,7 @@
   },
   {
     "name": "edit_audio",
-    "description": "Change a sound clip of an image (identified by image, bus and index as listed by get_timeline). Only the given fields change.",
+    "description": "Change a sound clip of an image (identified by image, bus and index as listed by get_timeline). Only the given fields change. With `sound` the clip plays another sound from the library but keeps its place, track and effects (trimIn goes back to 0 and the duration to the whole new sound unless you give them).",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -972,6 +972,10 @@
         },
         "index": {
           "type": "integer"
+        },
+        "sound": {
+          "type": "string",
+          "description": "Another sound id (list_sounds) for this clip."
         },
         "track": {
           "type": "string"
@@ -1615,7 +1619,7 @@
   },
   {
     "name": "voices_generate",
-    "description": "AI voices: generate the script lines (not up to date ones, or `lines` ids, or all:true) of one or several images and place them as clips on the voice track (crowd lines on the effects track). SPENDS CREDITS: the app shows the user the exact order and waits for Accept (unless it fits the budget the user approved in settings); if they cancel you get an error. Lines already generated with the same text and voice come free from the cache. Clips keep their place and effects when regenerated.",
+    "description": "AI voices: generate the script lines (not up to date ones, or `lines` ids, or all:true) of one or several images and place them as clips: each character's lines go to the voice track named like the character, if there is one (add_track / edit_track to create or name it), otherwise to the first voice track; crowd lines go to the effects track. SPENDS CREDITS: the app shows the user the exact order and waits for Accept (unless it fits the budget the user approved in settings); if they cancel you get an error. Lines already generated with the same text and voice come free from the cache. Clips keep their place and effects when regenerated.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -1645,7 +1649,7 @@
   },
   {
     "name": "sfx_generate",
-    "description": "AI sound effect or background (crowds, battle cries, a specific creature…) from a description, 0.5-30 s, saved to the sound library. SPENDS CREDITS after the user accepts. Try the library first (list_sounds). With image (+ start or shot/offset) it is also placed on that image's effects track; otherwise use add_audio / add_ambient with the returned id.",
+    "description": "AI sound effect or background (crowds, battle cries, a specific creature…) from a description, 0.5-30 s, saved to the sound library with its level normalized (the provider delivers them very quiet). SPENDS CREDITS after the user accepts. Try the library first (list_sounds). With image (+ start or shot/offset) it is also placed on that image's effects track; otherwise use add_audio / add_ambient with the returned id.",
     "inputSchema": {
       "type": "object",
       "properties": {

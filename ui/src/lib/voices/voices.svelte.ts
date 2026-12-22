@@ -6,6 +6,7 @@ import { t } from "../i18n.svelte";
 import { log } from "../log";
 import { sounds, type SoundInfo } from "../audio/sounds.svelte";
 import { newEffect } from "../audio/effects";
+import type { Track } from "../audio/tracks";
 import { audioClipEnd, newAudioClip, type AudioClip } from "../editor/model";
 import type { ProjectStore } from "../action/project.svelte";
 import type { AccountInfo, CastMember, Estimate, GenItem, Line, VoiceInfo } from "./types";
@@ -84,6 +85,10 @@ class Order {
   /** Lo pide una IA (MCP): el diálogo lo dice. */
   fromAi = $state(false);
   session = $state(0);
+  /** Hasta cuándo espera la IA la respuesta (ms de `Date.now()`), si lo pide una IA. */
+  deadline = $state<number | null>(null);
+  /** Plazo de la llamada de la IA en curso: lo pone quien atiende a la IA (`mcp/host`). */
+  aiDeadline: number | null = null;
   #resolve: ((rows: OrderRow[] | null) => void) | null = null;
 
   ask(rows: OrderRow[], fromAi: boolean, session: number): Promise<OrderRow[] | null> {
@@ -91,7 +96,18 @@ class Order {
     this.rows = rows;
     this.fromAi = fromAi;
     this.session = session;
+    this.deadline = fromAi ? this.aiDeadline : null;
     return new Promise((r) => (this.#resolve = r));
+  }
+
+  /**
+   * La IA dejó de esperar: si su pedido sigue sin aceptar, se retira (aceptarlo después ya no
+   * serviría a nadie). Devuelve si había uno.
+   */
+  expire(): boolean {
+    if (!this.rows || !this.fromAi) return false;
+    this.finish(false);
+    return true;
   }
 
   finish(ok: boolean) {
@@ -186,6 +202,16 @@ export function lineRows(lines: Line[], cast: CastMember[]): { rows: OrderRow[];
   return { rows, errors };
 }
 
+/** Para comparar nombres: sin mayúsculas, acentos ni espacios de más. */
+const plain = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").replace(/\s+/g, " ").trim().toLowerCase();
+
+/** La pista de voz que se llama como el personaje (su id), si la hay. */
+export function trackFor(tracks: Track[], who: string): string | undefined {
+  const name = plain(who);
+  if (!name) return undefined;
+  return tracks.find((t) => t.bus === "voice" && t.name && plain(t.name) === name)?.id;
+}
+
 /** Separación entre frases seguidas (s). */
 const GAP = 0.25;
 
@@ -234,6 +260,9 @@ export function placeLine(ctx: LineContext, line: Line, sound: SoundInfo, who: s
     const c = newAudioClip(sound, start);
     c.gen = line.id;
     c.name = name;
+    // Cada personaje a su pista de voz, si hay una con su nombre (si no, la primera).
+    const own = bus === "voice" ? trackFor(store.tracks, who) : undefined;
+    if (own) c.track = own;
     if (line.kind === "thought") {
       // Pensamiento: un poco de sala, como dentro de la cabeza.
       const e = newEffect("reverb");

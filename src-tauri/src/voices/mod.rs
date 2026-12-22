@@ -245,6 +245,59 @@ fn decode_bytes(app: &AppHandle, a: &provider::Audio) -> Result<imgx_audio::Pcm,
     r
 }
 
+/// Nivel medio al que se suben los efectos generados (dBFS, de las partes que suenan).
+const SFX_TARGET_DB: f32 = -20.0;
+/// Pico máximo tras subirlos (dBFS).
+const SFX_PEAK_DB: f32 = -1.0;
+/// Lo más que se suben (dB), para no convertir un siseo en ruido.
+const SFX_MAX_GAIN_DB: f32 = 30.0;
+
+/// Ganancia (lineal) para llevar un sonido estéreo intercalado al nivel de los efectos: se mide la
+/// media de las partes que suenan (ventanas de 50 ms a menos de 30 dB de la más fuerte), sin pasar
+/// del pico máximo. Nunca baja el volumen: 1.0 si ya está bien o si es silencio.
+fn sfx_gain(data: &[f32], rate: u32) -> f32 {
+    let db = |x: f32| 20.0 * x.max(1e-9).log10();
+    let peak = data.iter().fold(0f32, |m, s| m.max(s.abs()));
+    if peak < 1e-5 {
+        return 1.0;
+    }
+    let win = ((rate as usize / 20) * 2).max(2);
+    let energy: Vec<f32> = data.chunks(win).map(|c| c.iter().map(|s| s * s).sum::<f32>() / c.len() as f32).collect();
+    let loudest = energy.iter().copied().fold(0f32, f32::max);
+    let gate = loudest * 10f32.powf(-30.0 / 10.0);
+    let active: Vec<f32> = energy.into_iter().filter(|e| *e >= gate).collect();
+    let rms = (active.iter().sum::<f32>() / active.len().max(1) as f32).sqrt();
+    let want = (SFX_TARGET_DB - db(rms)).min(SFX_PEAK_DB - db(peak)).min(SFX_MAX_GAIN_DB);
+    // Menos de 1 dB no merece volver a guardar el archivo.
+    if want < 1.0 { 1.0 } else { 10f32.powf(want / 20.0) }
+}
+
+/// Efecto generado con su nivel subido (WAV). Si algo falla, el original tal cual.
+fn louder(app: &AppHandle, a: provider::Audio) -> provider::Audio {
+    let go = || -> Result<Option<Vec<u8>>, String> {
+        let mut pcm = decode_bytes(app, &a)?;
+        let g = sfx_gain(&pcm.data, pcm.rate);
+        if g == 1.0 {
+            return Ok(None);
+        }
+        pcm.data.iter_mut().for_each(|s| *s *= g);
+        let dir = app.path().app_cache_dir().map_err(|e| e.to_string())?.join("voices");
+        let tmp = dir.join(format!(".nivel-{}-{}.wav", std::process::id(), rand_suffix()));
+        let r = imgx_audio::wav::write(&tmp, &pcm).map_err(|e| e.to_string()).and_then(|()| std::fs::read(&tmp).map_err(|e| e.to_string()));
+        std::fs::remove_file(&tmp).ok();
+        log::info!("voces: efecto subido {:.1} dB", 20.0 * g.log10());
+        r.map(Some)
+    };
+    match go() {
+        Ok(Some(bytes)) => provider::Audio { bytes, ext: "wav" },
+        Ok(None) => a,
+        Err(e) => {
+            log::warn!("voces: no se pudo ajustar el nivel del efecto: {e}");
+            a
+        }
+    }
+}
+
 fn rand_suffix() -> u128 {
     std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0)
 }
@@ -423,6 +476,8 @@ pub async fn voices_generate(app: AppHandle, provider: String, item: GenItem, na
             GenItem::Music { prompt, seconds, instrumental } => p.music(prompt, *seconds, *instrumental)?,
         };
         *v.spent.lock().unwrap() += chars;
+        // Los efectos llegan muy flojos (−40 a −50 dB de media): se suben a un nivel de trabajo.
+        let a = if matches!(item, GenItem::Sfx { .. }) { louder(app, a) } else { a };
         let name: String = name.trim().chars().take(120).collect();
         let sound = audio.import_bytes(app, &a.bytes, a.ext, &name, SoundKind::Generated)?;
         v.with_cache(app, |m| m.insert(hash, sound.id.clone()))?;
@@ -450,6 +505,31 @@ mod tests {
         s.insert("speed".to_owned(), 1.1);
         let other = GenItem::Speech(SpeakReq { voice: "v1".into(), model: "eleven_v4".into(), text: "Hola".into(), language: None, settings: s, seed: None });
         assert_ne!(speech("Hola").hash("elevenlabs"), other.hash("elevenlabs"));
+    }
+
+    #[test]
+    fn efectos_flojos_se_suben_sin_pasar_del_pico() {
+        // Seno a −45 dBFS de pico (−48 de media): sube 28 dB hasta −20 de media.
+        let sine = |peak_db: f32| -> Vec<f32> {
+            let amp = 10f32.powf(peak_db / 20.0);
+            (0..48_000).flat_map(|i| {
+                let s = amp * (i as f32 * 0.05).sin();
+                [s, s]
+            }).collect()
+        };
+        let g = sfx_gain(&sine(-45.0), 48_000);
+        assert!((20.0 * g.log10() - 28.0).abs() < 0.1, "{g}");
+        // Uno más flojo aún: 30 dB como mucho.
+        let g = sfx_gain(&sine(-60.0), 48_000);
+        assert!((20.0 * g.log10() - 30.0).abs() < 0.1, "{g}");
+        // Fondo muy flojo con un chasquido fuerte: lo limita el pico (−1 dBFS).
+        let mut hit = vec![0.003f32; 96_000];
+        hit[10] = 0.3;
+        let g = sfx_gain(&hit, 48_000);
+        assert!((0.3 * g - 10f32.powf(-1.0 / 20.0)).abs() < 0.01, "{g}");
+        // Ya está bien o es silencio: no se toca.
+        assert_eq!(sfx_gain(&vec![0.6f32; 9_600], 48_000), 1.0);
+        assert_eq!(sfx_gain(&vec![0f32; 9_600], 48_000), 1.0);
     }
 
     #[test]
