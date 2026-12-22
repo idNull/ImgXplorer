@@ -40,6 +40,8 @@ imgXplorer es un visor de cómics e imágenes para **Linux y macOS** que, ademá
 
 La lista completa está en la [guía de funciones](docs/funciones.md) y en los [atajos de teclado](docs/atajos.md).
 
+**Un ejemplo completo:** [«Criss #1»](docs/ejemplo-criss.md) es un cómic que una IA convirtió en vídeo manejando imgxplorer, con voces de ElevenLabs. Se puede descargar para el escritorio o el móvil, y hay un vídeo de cómo se hizo.
+
 ## Instalar
 
 Descarga el instalador desde [imgxplorer.app](https://imgxplorer.app) o [GitHub Releases](https://github.com/idNull/ImgXplorer/releases/latest), descomprímelo y ejecuta:
@@ -105,6 +107,7 @@ El visor móvil lee cómics y reproduce las historias creadas en el escritorio, 
 | [Instalación y diagnóstico](docs/instalar.md) | [Servidor MCP](docs/mcp.md) |
 | [Cambios](CHANGELOG.md) y [hoja de ruta](docs/hoja-de-ruta.md) | [Instaladores](docs/packaging.md) y [rendimiento](docs/rendimiento.md) |
 | [La historia del proyecto](docs/imgXplorer-la-historia.docx) (Word) | [Visor móvil](mobile/README.md) |
+| [Ejemplo: «Criss #1», hecho por una IA](docs/ejemplo-criss.md) | |
 
 ## Autor y licencia
 
