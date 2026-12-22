@@ -44,6 +44,15 @@ class McpState {
 
 export const mcp = new McpState();
 
+/** Minutos que se deja de ofrecer activar el control («Ahora no» o «Detener la IA»). */
+const SNOOZE_MIN = 10;
+
+/** No ofrecer activar el control por IA durante un rato (y quitar el aviso si está). */
+export function snoozeAiNotice() {
+  mcp.snoozed = Date.now() + SNOOZE_MIN * 60_000;
+  mcp.refused = null;
+}
+
 /** Empieza a atender a la IA. Devuelve la función para dejar de hacerlo. */
 export function startMcp(ctx: McpContext): () => void {
   const tools = new McpTools(ctx);

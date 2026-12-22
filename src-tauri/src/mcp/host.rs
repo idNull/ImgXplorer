@@ -169,7 +169,7 @@ fn handle(app: &AppHandle, host: &Shared, call: Call) -> Reply {
             return Reply::fail(
                 call.id,
                 "disabled",
-                "AI control is turned off in imgxplorer. The app is now showing the user a notice with a button to turn it on. \
+                "AI control is turned off in imgxplorer. The app shows the user a notice with a button to turn it on (unless they just stopped you or dismissed it). \
                  If they cannot see it, the exact path is: in the imgxplorer app, ⚙ Settings → AI tab → \"Allow AI control\" \
                  (in Spanish: ⚙ Ajustes → pestaña IA → «Permitir el control por IA»). Ask the user to turn it on, then call the tool again.",
             );

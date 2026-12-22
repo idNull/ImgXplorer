@@ -36,7 +36,7 @@
   import { coreVersion, wasm, type Size } from "./lib/core";
   import { currentLang, label, t } from "./lib/i18n.svelte";
   import { log } from "./lib/log";
-  import { startMcp } from "./lib/mcp/host.svelte";
+  import { snoozeAiNotice, startMcp } from "./lib/mcp/host.svelte";
   import McpBadge from "./lib/mcp/McpBadge.svelte";
   import AiOffNotice from "./lib/mcp/AiOffNotice.svelte";
   import AdjustPanel from "./lib/adjust/AdjustPanel.svelte";
@@ -1249,6 +1249,8 @@
   });
 
   function stopAi() {
+    // Se acaba de parar a la IA: que sus llamadas siguientes no ofrezcan volver a activarla.
+    snoozeAiNotice();
     prefs.settings.aiControl = false;
     prefs.saveSettings();
     say(t("aiStopped"));

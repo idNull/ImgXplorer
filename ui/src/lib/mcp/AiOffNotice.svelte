@@ -1,7 +1,7 @@
 <script lang="ts">
   // Aviso cuando una IA intenta manejar la app con el control por IA apagado: lo dice y ofrece
   // activarlo con un clic (o abrir sus ajustes). «Ahora no» lo calla un rato.
-  import { mcp } from "./host.svelte";
+  import { mcp, snoozeAiNotice } from "./host.svelte";
   import { prefs } from "../prefs.svelte";
   import { t } from "../i18n.svelte";
 
@@ -11,22 +11,15 @@
   }
   let { onsettings, onenabled }: Props = $props();
 
-  /** Minutos que «Ahora no» deja de avisar. */
-  const SNOOZE_MIN = 10;
-
   const shown = $derived(!!mcp.refused && !prefs.settings.aiControl);
 
-  // Con el control encendido el aviso ya no sirve; si el usuario lo apaga él (o pulsa «Detener la
-  // IA»), no se le vuelve a ofrecer enseguida aunque la IA siga llamando.
-  let wasOn = false;
+  // Con el control encendido el aviso ya no sirve (y no debe volver a salir si luego se apaga), y
+  // se acaba el «no avisar» de «Detener la IA» o «Ahora no»: si se vuelve a apagar, sí se avisa.
   $effect(() => {
-    const on = prefs.settings.aiControl;
-    if (on) mcp.refused = null;
-    else if (wasOn) {
-      mcp.snoozed = Date.now() + SNOOZE_MIN * 60_000;
+    if (prefs.settings.aiControl) {
       mcp.refused = null;
+      mcp.snoozed = 0;
     }
-    wasOn = on;
   });
 
   function enable() {
@@ -36,8 +29,7 @@
     onenabled();
   }
   function later() {
-    mcp.snoozed = Date.now() + SNOOZE_MIN * 60_000;
-    mcp.refused = null;
+    snoozeAiNotice();
   }
 </script>
 
