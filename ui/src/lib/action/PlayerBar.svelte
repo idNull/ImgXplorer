@@ -20,8 +20,10 @@
     videoShape: boolean;
     video: { w: number; h: number };
     onshape: () => void;
+    /** Apuntar una nota en este momento (para y abre el cuadro). */
+    onnote?: () => void;
   }
-  let { info, count, player, onstop, onmute, videoShape, video, onshape }: Props = $props();
+  let { info, count, player, onstop, onmute, videoShape, video, onshape, onnote }: Props = $props();
   const kv = (a: "mute") => {
     const first = keysFor(prefs.settings.keys, "viewer", a)[0];
     return first ? ` (${display(first)})` : "";
@@ -53,6 +55,7 @@
   <button onclick={onmute} class:off={prefs.settings.sound.mute} title="{prefs.settings.sound.mute ? t('unmute') : t('mute')}{kv('mute')}">
     {prefs.settings.sound.mute ? "🔇" : "🔊"}
   </button>
+  {#if onnote}<button class="shape" onclick={onnote} title={t("noteHereHelp")}>📝 {t("noteHere")}</button>{/if}
   <button class="shape" class:on={videoShape} onclick={onshape} title={t("playShapeHelp", { w: video.w, h: video.h })}>
     ▭ {videoShape ? t("playShapeVideo", { w: video.w, h: video.h }) : t("playShapeWindow")}
   </button>

@@ -52,7 +52,7 @@ Los nombres y las descripciones están en inglés, que es lo que mejor entienden
 | Ajustes de imagen | `get_adjust`, `set_adjust` (limpiar escaneo, brillo, contraste, color, nitidez, blanco y negro o sepia; una imagen o todas) |
 | Efectos especiales | `fx_catalog`, `add_fx` (situación o efecto suelto, en segundos o en un plano de `plan_shots` con desfase, y con punto), `edit_fx`, `remove_fx` |
 | Voces con IA | `cast_get`, `cast_set`, `voice_list`, `voice_design`, `script_get`, `script_set`, `voices_estimate`, `voices_generate`, `sfx_generate`, `music_generate` |
-| Revisar | `summary`, `render_frames`, `sound_report`, `play` |
+| Revisar | `summary`, `render_frames`, `sound_report`, `play`, `get_notes`, `add_note`, `resolve_note` (notas en la línea de tiempo) |
 | Terminar | `export_video`, `export_story` (historia `.imgxstory` para compartir), `export_status`, `cancel_export`, `inspect_video` |
 
 ### Planos de director (`plan_shots`)
@@ -123,6 +123,12 @@ página, crea el reparto (una voz por personaje, descrita por su aspecto) y escr
 de lectura. Las cartelas, como narración; los gritos del ejército, como multitud de fondo; y música
 suave en la última página. Estima el coste antes de generar y genera página a página.
 ```
+
+### Notas en la línea de tiempo
+
+- **Para qué:** la persona señala el segundo exacto de una imagen que quiere cambiar («demasiado rápido», «el trueno se come la voz»). La IA no oye ni ve el movimiento, y así sabe dónde mirar.
+- **Cómo:** `get_notes` (de serie, las abiertas de todas las imágenes), `resolve_note` con `reply` (qué se cambió) y `add_note` para que la IA deje una pregunta. `summary` avisa de las notas abiertas.
+- **Dónde se guardan:** en `items[].notes` del `.imgx` (ver [format.md](format.md)). No van en las historias.
 
 ### Tiempos de lectura
 

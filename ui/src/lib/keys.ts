@@ -79,6 +79,7 @@ export const DEFAULTS = {
     keyframe: ["k", "K"],
     record: ["g", "G"],
     recordVoice: ["v", "V"],
+    note: ["n", "N"],
     remove: ["Delete", "Backspace"],
     markPrev: [","],
     markNext: ["."],

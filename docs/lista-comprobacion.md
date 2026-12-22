@@ -92,6 +92,9 @@ Si algo falla, el registro está en `~/.local/share/com.imgxplorer.app/logs/` (L
 | Historia con planos en el móvil: en vertical y en horizontal encuadra bien cada viñeta | ☐ | ☐ | ☐ |
 | En vertical, una viñeta ancha se recorre de lado a lado y se lee («Cómic por viñetas» y planos de la IA) | ☐ | ☐ | ☐ |
 | Efecto ▣ Aislar viñeta: el resto de la página se oscurece, también en el MP4 exportado | ☐ | ☐ | ☐ |
+| Editor: `N` apunta una nota en el cabezal; la banderita se abre, se resuelve y se borra | ☐ | ☐ | ☐ |
+| Reproduciendo, «📝 Nota aquí» para y guarda la nota en esa imagen y ese segundo | ☐ | ☐ | ☐ |
+| Pedir a la IA que mire las notas: las lee, las arregla y las marca como resueltas con su respuesta | ☐ | ☐ | ☐ |
 | Corregir viñetas a mano | ☐ | ☐ | ☐ |
 | Editor (`E`): claves con `K`, grabar con `G`, mover y recortar clips | ☐ | ☐ | ☐ |
 | `Ctrl+Z` / `Ctrl+Mayús+Z` en todo lo anterior | ☐ | ☐ | ☐ |

@@ -97,6 +97,21 @@ Easing: `linear`, `ease-in`, `ease-out`, `ease-in-out`, `bounce`, `elastic`, `st
 - `fx`: efectos especiales visuales de la imagen (ver *Efectos especiales*). Igual que el sonido,
   pueden ir sin cámara.
 
+### Notas
+
+`items[].notes` (opcional): notas de trabajo en un momento de la imagen. No se exportan en las historias `.imgxstory`.
+
+```json
+"notes": [ { "id": "n1", "t": 3.5, "text": "La segunda frase va rápida", "by": "user", "status": "resolved",
+             "reply": "Le he dado 0,8 s más", "created": 1797000000 } ]
+```
+
+- **`t`:** segundo de la imagen.
+- **`by`:** `user` (la persona) o `ai`.
+- **`status`:** `open` o `resolved`; si falta, `open`.
+- **`reply`:** opcional, qué se hizo o la respuesta.
+- **`created`:** segundos desde 1970.
+
 ### Planos guardados
 
 `items[].shots` (opcional) guarda los planos de los que salió la cámara (`plan_shots`), para calcular la cámara de cualquier forma de vídeo sin volver a planificar:

@@ -14,6 +14,7 @@ import { DEFAULT_LEVELS, type MixLevels } from "../audio/director";
 import type { Effect } from "../audio/effects";
 import { newTrackId, resolveTrack, withDefaults, type SoundBus, type Track } from "../audio/tracks";
 import { errorText } from "../errors";
+import { newId } from "../voices/types";
 
 // `dip` y `zoom` los usa el pase de fotos del móvil (el Modo Acción del escritorio aún no los ofrece).
 export type TransitionType = "cut" | "fade" | "slide" | "continuous-camera" | "dip" | "zoom";
@@ -46,6 +47,22 @@ export interface Item {
   lines?: Line[];
   /** Planos de los que salió la cámara: dan la cámara de cualquier forma de vídeo. */
   shots?: SavedShots;
+  /** Notas en la línea de tiempo (de la persona para la IA, o al revés). */
+  notes?: Note[];
+}
+
+/** Una nota en un momento de la imagen («demasiado rápido aquí»). */
+export interface Note {
+  id: string;
+  /** Segundo de la imagen. */
+  t: number;
+  text: string;
+  by?: "user" | "ai";
+  status?: "open" | "resolved";
+  /** Qué se hizo o la respuesta. */
+  reply?: string;
+  /** Segundos desde 1970. */
+  created?: number;
 }
 
 export interface ProjectData {
@@ -605,6 +622,50 @@ export class ProjectStore {
   }
 
   /** Guion de la imagen. */
+  notesFor(entry: string): Note[] {
+    return this.item(entry)?.notes ?? [];
+  }
+
+  /** Notas abiertas de todo el proyecto. */
+  get openNotes(): number {
+    return this.data?.items.reduce((n, it) => n + (it.notes?.filter((x) => x.status !== "resolved").length ?? 0), 0) ?? 0;
+  }
+
+  /** Añade una nota en el segundo `t` de la imagen y la devuelve. */
+  addNote(entry: string, size: [number, number], t: number, text: string, by: "user" | "ai" = "user"): Note | null {
+    if (!this.data || this.readOnly) return null;
+    const it = this.ensure(entry, size);
+    const note: Note = { id: newId("n"), t: Math.max(0, Number(t.toFixed(2))), text: text.trim().slice(0, 2000), by, status: "open", created: Math.round(Date.now() / 1000) };
+    it.notes = [...(it.notes ?? []), note].sort((a, b) => a.t - b.t);
+    this.changed();
+    return note;
+  }
+
+  /** Cambia una nota (texto, momento, estado o respuesta). */
+  updateNote(entry: string, id: string, patch: Partial<Omit<Note, "id">>): boolean {
+    const n = this.item(entry)?.notes?.find((x) => x.id === id);
+    if (!n || this.readOnly) return false;
+    Object.assign(n, patch);
+    if (patch.reply !== undefined && !patch.reply.trim()) delete n.reply;
+    this.item(entry)!.notes!.sort((a, b) => a.t - b.t);
+    this.changed();
+    return true;
+  }
+
+  removeNote(entry: string, id: string): boolean {
+    const it = this.item(entry);
+    if (!it?.notes || this.readOnly) return false;
+    const before = it.notes.length;
+    it.notes = it.notes.filter((x) => x.id !== id);
+    if (!it.notes.length) {
+      delete it.notes;
+      this.prune();
+    }
+    if (before === (it.notes?.length ?? 0)) return false;
+    this.changed();
+    return true;
+  }
+
   linesFor(entry: string): Line[] {
     return this.item(entry)?.lines ?? [];
   }
@@ -664,7 +725,7 @@ export class ProjectStore {
   /** Quita las entradas que ya no aportan nada. */
   private prune() {
     if (!this.data) return;
-    this.data.items = this.data.items.filter((i) => i.template || i.transitionOut || i.timeline?.camera?.length || hasAudio(i.timeline) || i.timeline?.fx?.length || i.panels || i.adjust || i.lines?.length);
+    this.data.items = this.data.items.filter((i) => i.template || i.transitionOut || i.timeline?.camera?.length || hasAudio(i.timeline) || i.timeline?.fx?.length || i.panels || i.adjust || i.lines?.length || i.notes?.length);
   }
 
   changed() {

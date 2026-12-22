@@ -14,6 +14,10 @@ pub fn project(project: &Project, order: &[String], from: usize, to: usize, keep
     let mut p = project.clone();
     p.source = imgx_core::schema::Source { kind: imgx_core::schema::SourceKind::Archive, name: title.to_owned(), fingerprint: None };
     p.items.retain(|it| inside(&it.entry));
+    // Las notas son de trabajo: no se comparten.
+    for it in &mut p.items {
+        it.notes.clear();
+    }
     p.ambient = p
         .ambient
         .into_iter()
@@ -59,7 +63,7 @@ mod tests {
             "items":[
               {"entry":"01.jpg","size":[10,20],"timeline":{"camera":[],"audio":{"voice":[{"sound":"v2","start":0,"duration":1,"gen":"l1"}],"sfx":[{"sound":"builtin:hit","start":0,"duration":1}]}},
                "lines":[{"id":"l1","text":"Hola","takes":["v1","v2"]}]},
-              {"entry":"02.jpg","size":[10,20]},
+              {"entry":"02.jpg","size":[10,20],"notes":[{"id":"n1","t":1.5,"text":"Más lento aquí"}]},
               {"entry":"03.jpg","size":[10,20],"timeline":{"camera":[],"audio":{"voice":[],"sfx":[{"sound":"s3","start":0,"duration":1}]}}}],
             "ambient":[{"id":"a","sound":"lluvia","from":"01.jpg","to":"03.jpg"},{"id":"b","sound":"builtin:rain","from":"03.jpg","to":"03.jpg"}]}"#,
         )
@@ -78,6 +82,7 @@ mod tests {
         assert_eq!(p.source.fingerprint, None);
         assert_eq!(p.items[0].lines[0].takes, ["v1", "v2"]);
         assert_eq!(sounds(&p).into_iter().collect::<Vec<_>>(), ["lluvia", "s3", "v1", "v2"]);
+        assert!(sample().items[1].notes.len() == 1 && p.items[1].notes.is_empty(), "las notas no viajan en la historia");
     }
 
     #[test]

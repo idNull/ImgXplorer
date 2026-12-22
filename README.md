@@ -32,7 +32,7 @@ imgXplorer es un visor de cómics e imágenes para **Linux y macOS** que, ademá
 - **Animar.** El Modo Acción detecta las viñetas y mueve la cámara en orden de lectura. Un editor de línea de tiempo permite ajustar cada movimiento, con curvas, efectos y onomatopeyas.
 - **Sonorizar.** Voces, efectos y ambientes en varias pistas, con mezclador y grabación de micrófono. También voces generadas con ElevenLabs, con el coste a la vista antes de pedir nada.
 - **Compartir.** Exporta a MP4, WebM o GIF, en horizontal o vertical, o guarda la historia completa en un solo archivo [`.imgxstory`](docs/imgxstory.md).
-- **Automatizar.** Un servidor MCP con 59 herramientas permite que Claude Code, Codex o Gemini CLI monten la animación. Está apagado hasta que el usuario lo autoriza.
+- **Automatizar.** Un servidor MCP con 62 herramientas permite que Claude Code, Codex o Gemini CLI monten la animación. Está apagado hasta que el usuario lo autoriza.
 
 | Visor | Editor |
 |---|---|

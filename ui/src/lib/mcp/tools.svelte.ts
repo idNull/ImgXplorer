@@ -3,7 +3,7 @@
 // usuario lo ve en directo y lo puede deshacer. Las descripciones para la IA están en
 // `src-tauri/src/mcp/tools.json`.
 import { invoke } from "@tauri-apps/api/core";
-import type { AmbientClip, Dir, ProjectStore, Rect, Transition, TransitionType } from "../action/project.svelte";
+import type { AmbientClip, Dir, Note, ProjectStore, Rect, Transition, TransitionType } from "../action/project.svelte";
 import { exportVideo, ExportCancelled, type ExportSpec } from "../export/exporter";
 import type { PictureRef } from "../viewer/picture";
 import { FIT, wasm, type Pose } from "../core";
@@ -1080,6 +1080,11 @@ export class McpTools {
   private async fxStart(i: number, a: Args): Promise<number> {
     if (a.shot === undefined || a.shot === null) return num(a, "start", 0, 0, 3600);
     const shot = int(a, "shot");
+    const planned = this.planHolds(this.src().entries[i].name);
+    if (planned) {
+      if (shot < 1 || shot > planned.length) fail(`shot ${shot} out of range: this image has ${planned.length} shots (1..${planned.length})`);
+      return Math.max(0, planned[shot - 1][0] + num(a, "offset", 0, -60, 60));
+    }
     const { tl } = await this.playTimeline(i);
     try {
       let holds = this.holds(tl);
@@ -1225,6 +1230,22 @@ export class McpTools {
   // Revisar
 
   /** Tramos quietos de una timeline (para un fotograma por plano). */
+  /**
+   * Tiempos de los planos (tiempo quieto: llegada y final) si la cámara sale de unos planos
+   * guardados y sin retocar. Hace falta porque un plano que recorre una viñeta nunca está quieto,
+   * y buscar dónde se para la cámara no lo encontraría. `null`: buscarlos en la cámara.
+   */
+  private planHolds(entry: string): [number, number][] | null {
+    const it = this.store.item(entry);
+    if (!it?.shots || this.store.templateFor(entry) || shotsState(it) !== "auto") return null;
+    try {
+      const out = JSON.parse(wasm.plan_shots(JSON.stringify($state.snapshot(it.shots.plan)), it.size[0], it.size[1], this.video().aspect)) as { shots: { hold: number; end: number }[] };
+      return out.shots.map((x) => [x.hold, x.end]);
+    } catch {
+      return null;
+    }
+  }
+
   private holds(tl: wasm.WasmTimeline): [number, number][] {
     const marks = Array.from(tl.marks()).sort((x, y) => x - y);
     const out: [number, number][] = [];
@@ -1262,7 +1283,7 @@ export class McpTools {
       const tr = this.store.transitionFor(entry);
       const last = i === s.entries.length - 1;
       total += dur + hold + (last || tr.type === "cut" ? 0 : tr.duration);
-      const holds = this.holds(tl);
+      const holds = this.planHolds(entry) ?? this.holds(tl);
       const warnings: string[] = [];
       const tpl = this.store.templateFor(entry);
       if (!tpl && !it?.timeline?.camera?.length) warnings.push("no animation: the whole image shows for 3 s");
@@ -1282,6 +1303,8 @@ export class McpTools {
       const lines = this.store.linesFor(entry);
       const draft = lines.filter((l) => l.status !== "generated").length;
       if (draft) warnings.push(`${draft} script line(s) not generated yet (voices_generate)`);
+      const open = this.store.notesFor(entry).filter((n) => n.status !== "resolved");
+      if (open.length) warnings.push(`${open.length} open note(s) from ${open.some((n) => n.by !== "ai") ? "the user" : "you"}: read them with get_notes`);
       images.push({
         image: i,
         entry,
@@ -1323,7 +1346,7 @@ export class McpTools {
         const n = Math.min(16, Math.max(1, int(a, "count")));
         times = Array.from({ length: n }, (_, k) => ((k + 0.5) / n) * dur);
       } else {
-        times = this.holds(tl).map(([h0, h1]) => (h0 + h1) / 2);
+        times = (this.planHolds(entry) ?? this.holds(tl)).map(([h0, h1]) => (h0 + h1) / 2);
         if (!times.length) times = [0, dur / 2, dur].map((t) => Math.min(dur, t));
         // El momento fuerte de cada efecto (poco después de empezar o a mitad si es sostenido).
         for (const f of fxl) times.push(f.start + (fxInfo(f.type)?.sustained ? f.duration / 2 : Math.min(0.08, f.duration / 3)));
@@ -1824,6 +1847,51 @@ export class McpTools {
     const prompt = (str(a, "prompt") ?? fail("prompt is required")).trim();
     if (!prompt) fail("prompt is empty");
     return this.generateSound({ kind: "music", prompt: prompt.slice(0, 2000), seconds: num(a, "seconds", 30, 3, 600), instrumental: a.instrumental !== false }, t("voicesMusicWho"), a);
+  }
+
+  // ------------------------------------------------------------------ notas
+
+  private noteInfo(i: number, n: Note) {
+    return { image: i, id: n.id, time: r2(n.t), text: n.text, by: n.by ?? "user", status: n.status ?? "open", reply: n.reply };
+  }
+
+  async t_get_notes(a: Args): Promise<ToolResult> {
+    const which = oneOf(a, "status", ["open", "resolved", "all"] as const) ?? "open";
+    const list = a.image !== undefined && a.image !== null ? [this.img(a)] : this.src().entries.map((_, i) => this.img({ image: i }));
+    const notes = list.flatMap(({ i, entry }) =>
+      this.store.notesFor(entry).filter((n) => which === "all" || (n.status ?? "open") === which).map((n) => this.noteInfo(i, n)),
+    );
+    return json({
+      notes,
+      open: this.store.openNotes,
+      next: notes.length ? "Look at each moment (render_frames with times, get_timeline, script_get), fix it, then resolve_note saying what you changed." : undefined,
+    });
+  }
+
+  async t_add_note(a: Args): Promise<ToolResult> {
+    this.writable();
+    const { i, entry } = this.img(a);
+    const text = (str(a, "text") ?? fail("text is required")).trim();
+    if (!text) fail("text is empty");
+    const size = await this.size(i);
+    const at = a.shot !== undefined || a.start !== undefined || a.time !== undefined ? (a.time !== undefined ? num(a, "time", 0, 0, 3600) : await this.fxStart(i, a)) : 0;
+    let n: Note | null = null;
+    this.edit(() => (n = this.store.addNote(entry, size, at, text, "ai")));
+    if (!n) fail("the project is read-only");
+    this.show(i);
+    return json({ note: this.noteInfo(i, n!) });
+  }
+
+  async t_resolve_note(a: Args): Promise<ToolResult> {
+    this.writable();
+    const { i, entry } = this.img(a);
+    const id = str(a, "id") ?? fail("id is required (from get_notes)");
+    const n = this.store.notesFor(entry).find((x) => x.id === id) ?? fail(`no note "${id}" in image ${i}: use get_notes`);
+    const reply = str(a, "reply")?.trim();
+    const reopen = a.reopen === true;
+    this.edit(() => this.store.updateNote(entry, n.id, { status: reopen ? "open" : "resolved", ...(reply !== undefined ? { reply: reply.slice(0, 2000) } : {}) }));
+    const after = this.store.notesFor(entry).find((x) => x.id === id)!;
+    return json({ note: this.noteInfo(i, after), open: this.store.openNotes });
   }
 
   async t_undo(a: Args): Promise<ToolResult> {

@@ -310,6 +310,47 @@ pub struct Item {
     /// cualquier forma de vídeo (horizontal, vertical…) sin volver a planificar.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub shots: Option<SavedShots>,
+    /// Notas en la línea de tiempo: la persona señala un momento («demasiado rápido») y la IA lo
+    /// arregla, o al revés. Son de trabajo: no van en las historias exportadas.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub notes: Vec<Note>,
+}
+
+/// Una nota en un momento de la imagen.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Note {
+    pub id: String,
+    /// Segundo de la imagen al que se refiere.
+    pub t: f64,
+    pub text: String,
+    /// Quién la escribió.
+    #[serde(default)]
+    pub by: NoteBy,
+    #[serde(default)]
+    pub status: NoteStatus,
+    /// Qué se hizo para resolverla (o la respuesta de quien la lee).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reply: Option<String>,
+    /// Segundos desde 1970.
+    #[serde(default)]
+    pub created: f64,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum NoteBy {
+    #[default]
+    User,
+    Ai,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum NoteStatus {
+    #[default]
+    Open,
+    Resolved,
 }
 
 /// Planos guardados de una imagen y para qué forma está calculada su cámara.
@@ -608,6 +649,15 @@ mod tests {
                 key: "abc".into(),
                 edited: vec![AspectCamera { aspect: 9.0 / 16.0, camera: Vec::new() }],
             }),
+            notes: vec![Note {
+                id: "n1".into(),
+                t: 3.5,
+                text: "La segunda frase va rápida".into(),
+                by: NoteBy::User,
+                status: NoteStatus::Resolved,
+                reply: Some("Le he dado 0,8 s más".into()),
+                created: 1_797_000_000.0,
+            }],
         });
         p.defaults.adjust = Some(crate::adjust::Adjust { saturation: -0.3, ..Default::default() });
         let back = Project::from_json(&p.to_json()).unwrap();

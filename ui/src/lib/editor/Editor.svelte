@@ -148,6 +148,43 @@
   let picking = $state(false);
 
   const item = $derived(store.item(entry));
+  /** Notas de la imagen (banderitas en la regla) y la que se está escribiendo o leyendo. */
+  const notes = $derived(store.notesFor(entry));
+  let noteOpen = $state<{ id: string | null; t: number; text: string; reply: string } | null>(null);
+
+  /** Nota nueva en el cabezal (o abre la que ya hay justo ahí). */
+  function newNote() {
+    if (!size) return;
+    if (store.readOnly) return say(t("projectReadOnly", { error: store.readOnly }));
+    if (playing) pause();
+    const near = notes.find((n) => Math.abs(n.t - playhead) < 0.05);
+    noteOpen = near ? { id: near.id, t: near.t, text: near.text, reply: near.reply ?? "" } : { id: null, t: playhead, text: "", reply: "" };
+  }
+  function openNote(id: string) {
+    const n = notes.find((x) => x.id === id);
+    if (!n) return;
+    seek(n.t);
+    noteOpen = { id: n.id, t: n.t, text: n.text, reply: n.reply ?? "" };
+  }
+  function saveNote() {
+    const n = noteOpen;
+    if (!n || !size) return;
+    const text = n.text.trim();
+    if (n.id === null) {
+      if (text) store.addNote(entry, size, n.t, text);
+    } else if (text) {
+      store.updateNote(entry, n.id, { text, reply: n.reply });
+    } else store.removeNote(entry, n.id);
+    noteOpen = null;
+  }
+  function setNoteStatus(status: "open" | "resolved") {
+    if (noteOpen?.id) store.updateNote(entry, noteOpen.id, { status, text: noteOpen.text.trim() || "…", reply: noteOpen.reply });
+    noteOpen = null;
+  }
+  function deleteNote() {
+    if (noteOpen?.id) store.removeNote(entry, noteOpen.id);
+    noteOpen = null;
+  }
   const own = $derived<Timeline | null>(item?.timeline?.camera?.length ? item.timeline : null);
   /** La cámara sale de unos planos (`plan_shots`): automática para cada forma o retocada aquí. */
   const shots = $derived(shotsState(item));
@@ -869,6 +906,9 @@
         else return performance.now() - removedAt < 1200;
         removedAt = performance.now();
         return true;
+      case "note":
+        newNote();
+        return true;
       case "markPrev":
         mark(-1);
         return true;
@@ -1191,6 +1231,7 @@
     <span class="sep"></span>
     <button onclick={keyframe} disabled={recording || !size} title={tip(t("addKeyframe"), ek("keyframe"))}>◆ {t("keyframeShort")}</button>
     <button onclick={() => (pause(), (picker = { at: playhead }))} disabled={recording || !size} title={t("fxAddHelp")}>{t("fxAddHere")}</button>
+    <button onclick={newNote} disabled={recording || !size} title={tip(t("noteAddHelp"), ek("note"))}>📝 {t("noteAdd")}{#if notes.some((n) => n.status !== "resolved")}<span class="note-count">{notes.filter((n) => n.status !== "resolved").length}</span>{/if}</button>
     <button class="rec" class:on={recording} onclick={() => (recording ? stopRecording(true) : startRecording())} disabled={!size}
       title={tip(recording ? t("stopRecording") : t("record"), ek("record"))}>● {recording ? t("stopRecording") : t("record")}</button>
     <button class="rec" class:on={voiceOn} onclick={() => (voiceOn ? stopVoice(true) : startVoice())} disabled={!size || recording}
@@ -1286,6 +1327,11 @@
           <div class="ruler" onpointerdown={(e) => beginDrag({ kind: "scrub" }, e)}>
             {#each ticks as s (s)}
               <span class="tick" class:major={Number.isInteger(s)} style:left="{PAD + s * pps}px">{Number.isInteger(s) ? `${s}s` : ""}</span>
+            {/each}
+            {#each notes as n (n.id)}
+              <button class="note-flag" class:done={n.status === "resolved"} class:ai={n.by === "ai"} style:left="{PAD + n.t * pps}px"
+                title="{n.by === 'ai' ? '🤖 ' : ''}{n.text}{n.reply ? `\n↳ ${n.reply}` : ''}"
+                onpointerdown={(e) => e.stopPropagation()} onclick={() => openNote(n.id)}>{n.status === "resolved" ? "✓" : "📝"}</button>
             {/each}
           </div>
           <div class="lane camera" class:template={fromTemplate} onpointerdown={onLaneDown}>
@@ -1439,6 +1485,37 @@
   </div>
 </section>
 
+{#if noteOpen}
+  {@const cur = noteOpen.id ? notes.find((x) => x.id === noteOpen!.id) : null}
+  <div class="note-backdrop" role="presentation" onclick={saveNote}></div>
+  <div class="note-pop" role="dialog" aria-label={t("noteTitle")}>
+    <b>📝 {t("noteTitle")} · {noteOpen.t.toFixed(2)} s{#if cur?.by === "ai"} · 🤖 {t("noteByAi")}{/if}</b>
+    <!-- svelte-ignore a11y_autofocus -->
+    <textarea rows="3" bind:value={noteOpen.text} placeholder={t("notePlaceholder")} autofocus
+      onkeydown={(e) => {
+        e.stopPropagation();
+        if (e.key === "Enter" && !e.shiftKey) (e.preventDefault(), saveNote());
+        else if (e.key === "Escape") (e.preventDefault(), (noteOpen = null));
+      }}></textarea>
+    {#if cur}
+      <input type="text" bind:value={noteOpen.reply} placeholder={t("noteReply")} onkeydown={(e) => { e.stopPropagation(); if (e.key === "Enter") saveNote(); }} />
+    {/if}
+    <div class="note-buttons">
+      {#if cur}
+        <button onclick={deleteNote}>{t("noteDelete")}</button>
+        {#if cur.status === "resolved"}
+          <button onclick={() => setNoteStatus("open")}>{t("noteReopen")}</button>
+        {:else}
+          <button onclick={() => setNoteStatus("resolved")}>✓ {t("noteResolve")}</button>
+        {/if}
+      {/if}
+      <span class="grow"></span>
+      <button onclick={() => (noteOpen = null)}>{t("cancel")}</button>
+      <button class="primary" onclick={saveNote}>{t("noteSave")}</button>
+    </div>
+  </div>
+{/if}
+
 {#if picker}
   <FxPicker at={picker.at} withSound={fxSound} onsound={(on) => (fxSound = on)} withText={fxText} ontext={(on) => (fxText = on)} onpick={(p) => addFx(p, picker!.at)} onclose={() => (picker = null)} />
 {/if}
@@ -1462,6 +1539,23 @@
   .sep { width: 1px; height: 18px; background: var(--border); }
   .rec.on { background: #7f1d1d; border-color: #ef4444; color: #fecaca; }
   .rec { color: #fca5a5; }
+  .note-flag {
+    position: absolute; top: 1px; transform: translateX(-50%); z-index: 2; padding: 0 3px; font-size: 11px; line-height: 16px;
+    border-radius: 4px; border: 1px solid #fbbf24; background: #422006; color: #fde68a; cursor: pointer;
+  }
+  .note-flag.ai { border-color: #a78bfa; background: #2e1065; color: #ddd6fe; }
+  .note-flag.done { opacity: 0.55; border-color: #4ade80; background: #052e16; color: #86efac; }
+  .note-count { margin-left: 4px; padding: 0 5px; border-radius: 8px; background: #fbbf24; color: #1c1917; font-size: 11px; font-weight: 700; }
+  .note-backdrop { position: fixed; inset: 0; z-index: 70; }
+  .note-pop {
+    position: fixed; left: 50%; bottom: 120px; transform: translateX(-50%); z-index: 71; width: min(440px, calc(100vw - 32px));
+    display: flex; flex-direction: column; gap: 6px; padding: 10px; font-size: 13px;
+    background: var(--panel); border: 1px solid #fbbf24; border-radius: 8px; box-shadow: var(--shadow);
+  }
+  .note-pop textarea, .note-pop input { width: 100%; box-sizing: border-box; font: inherit; color: var(--text); background: var(--panel-2); border: 1px solid var(--border); border-radius: 6px; padding: 4px 6px; }
+  .note-buttons { display: flex; gap: 6px; align-items: center; }
+  .note-buttons .grow { flex: 1; }
+  .note-buttons .primary { background: var(--accent); color: #04121b; border-color: var(--accent); font-weight: 600; }
   .shots { font-size: 12px; color: #86efac; white-space: nowrap; cursor: help; }
   .shots.edited { color: #fbbf24; }
   .status { flex: 1; min-width: 0; color: #fbbf24; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

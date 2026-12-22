@@ -148,6 +148,7 @@ botón 🎬 o la tecla `A`.
 - **Reproductor interactivo**:
   - Pausa, pasos (inicio de cada movimiento), ±1 s, imagen anterior o siguiente, velocidad de 0,5× a 2×.
   - Si haces zoom o mueves la imagen a mano, la animación se detiene; un segundo después de soltar, la cámara vuelve sola a donde estaba y sigue.
+  - **📝 Nota aquí** (en la barra): para la reproducción y apunta una nota en ese momento exacto, para ti o para la IA. Ver *Notas* en el editor.
   - Si cambias el tamaño de la ventana, los encuadres se recalculan. Los cambios de plantilla o de parámetros se aplican al momento, también mientras se reproduce.
   - **Forma** (botón ▭ de la barra del reproductor): *ventana* (de fábrica) usa toda la ventana; *vídeo* encaja la reproducción en la forma del vídeo que vas a exportar (por ejemplo 1080×1920 en vertical), con bandas negras a los lados, así que ves exactamente lo que saldrá en el vídeo. Se recuerda.
 - **Deshacer y rehacer** (`Ctrl+Z` / `Ctrl+Mayús+Z`) cualquier cambio del Modo Acción y del editor; un arrastre completo cuenta como un solo paso.
@@ -167,6 +168,10 @@ biblioteca a los nombres largos).
 - **Planos que se adaptan a cada forma**: si la cámara de una imagen salió de unos planos (los de la IA, `plan_shots`), el editor lo indica con «🎬 Planos: se adaptan a cada forma».
   - **Al cambiar de forma:** si cambias la forma del vídeo (horizontal, vertical o cuadrado), esas imágenes se vuelven a encuadrar solas, con los mismos tiempos, y un aviso dice cuántas. La reproducción, la exportación y el visor del móvil usan siempre los planos de su forma.
   - **Si la retocas a mano:** sale «✎ Planos retocados en esta forma» y el retoque se guarda solo para esa forma. Las demás se siguen calculando de los planos, y el retoque vuelve al regresar a esa forma. **Volver a los planos** quita el retoque (se puede deshacer).
+- **Notas** (📝 o `N`): apunta una nota en el cabezal («la segunda frase va rápida», «aquí el trueno tapa la voz»).
+  - **Dónde se ven:** cada nota es una banderita en la regla del tiempo (morada si la escribió la IA, verde ✓ si está resuelta). Al pulsarla, el cabezal va a ese momento y puedes leerla, cambiarla, marcarla como **Resuelta** o borrarla. El botón 📝 dice cuántas quedan abiertas.
+  - **Con la IA:** la IA las lee (`get_notes`), arregla cada momento y las marca como resueltas diciendo qué cambió. Así no hay que explicarle con palabras dónde está el problema.
+  - **Privacidad:** son notas de trabajo; se guardan en el proyecto, pero no en las historias que compartes.
 - **Claves con la vista actual** (`K`): encuadra la imagen con el ratón, el touchpad o el teclado y pulsa `K`. La clave se guarda en el cabezal; si estás al final, el cabezal avanza 1 s para la siguiente. Pulsar `K` sobre una clave existente la sustituye.
 - **Grabar** (`G`): graba el movimiento real de la cámara mientras lo haces y lo guarda como clip ("Grabación 1"…). Se suaviza el temblor y se simplifica sin perder el ritmo. `G` o `Espacio` terminan, `Esc` descarta.
 - **Pista de cámara**:
@@ -376,7 +381,7 @@ Una IA puede montar el vídeo por ti: mira cada página y cada viñeta, les da e
   - Si una IA intenta hacer algo con el control apagado, aparece un aviso bajo la cabecera con **Activar el control por IA** (un clic), **Ver ajustes de IA** y **Ahora no** (calla el aviso 10 minutos). Después de **Detener la IA** tampoco vuelve a avisar en 10 minutos, aunque la IA siga llamando, salvo que vuelvas a activar el control. La IA recibe el mismo camino exacto para decírtelo.
 - **Mientras trabaja**: en la cabecera aparece **🤖 IA** con lo que va haciendo y un botón **Detener la IA**. Ves cada cambio en directo y todo se deshace con `Ctrl+Z`. Si la app está cerrada, la IA la abre.
 - **Empezar**: abre una sesión nueva de tu IA y pídeselo con tus palabras, por ejemplo: «Usa imgxplorer para montar un vídeo de este cómic: ~/Cómics/capitulo1.cbz. Ritmo tranquilo, lluvia suave de fondo y efectos donde haya acción. Revisa y exporta en 1080p». En *Ajustes → IA* hay una frase de ejemplo para copiar.
-- **Qué puede hacer** (59 herramientas):
+- **Qué puede hacer** (62 herramientas):
   - **Montar el cómic**: crear tu propio cómic con imágenes sueltas (por ejemplo, las que ha generado una IA de imágenes) y ordenar, añadir o quitar sus páginas (`create_comic`, `arrange_pages`).
   - **Ver**: la página con las viñetas numeradas en orden de lectura (occidental o manga), cada viñeta a alta resolución para leer el texto, y corregir viñetas mal detectadas.
   - **Animar**: «planos de director» (viñeta, zona o página entera + segundos quieta + tiempo y curva de llegada + acercamiento lento); la app calcula las poses exactas para la forma del vídeo y quedan como keyframes normales, editables. Los planos se guardan con la imagen, así que al cambiar de horizontal a vertical (o a cuadrado) la cámara se vuelve a encuadrar sola, con los mismos tiempos. También keyframes sueltos, plantillas y transiciones.

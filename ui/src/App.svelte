@@ -40,6 +40,7 @@
   import { snoozeAiNotice, startMcp } from "./lib/mcp/host.svelte";
   import McpBadge from "./lib/mcp/McpBadge.svelte";
   import AiOffNotice from "./lib/mcp/AiOffNotice.svelte";
+  import NoteBox from "./lib/editor/NoteBox.svelte";
   import AdjustPanel from "./lib/adjust/AdjustPanel.svelte";
   import { adjustUniforms, normalize, type Night } from "./lib/adjust/adjust";
   import { levels } from "./lib/adjust/levels.svelte";
@@ -899,6 +900,24 @@
     }
     return { x: Math.round((sw - w) / 2), y: Math.round((sh - h) / 2), w, h };
   }
+  /** Nota que se está escribiendo desde la barra de reproducción (imagen y segundo). */
+  let playNote = $state<{ index: number; t: number } | null>(null);
+  function notePlaying() {
+    const p = viewer?.playback();
+    const info = playerInfo;
+    if (!p || !info) return;
+    if (!["paused", "ended"].includes(info.state)) p.toggle();
+    playNote = { index: info.index, t: info.t };
+  }
+  function savePlayNote(text: string) {
+    const n = playNote;
+    playNote = null;
+    if (!n || !source) return;
+    const entry = source.entries[n.index]?.name;
+    const size = store.item(entry)?.size ?? (n.index === index ? curSize : null);
+    if (!entry || !size) return;
+    if (store.addNote(entry, size, n.t, text)) say(t("noteSaved", { n: n.index + 1, t: n.t.toFixed(1) }));
+  }
   function togglePlayShape() {
     prefs.settings.playShape = prefs.settings.playShape === "video" ? "window" : "video";
     prefs.saveSettings();
@@ -1415,6 +1434,9 @@
     <button data-tour="settings" onclick={() => { settingsTab = "general"; settingsOpen = true; }} title="{t('settings')}{kt('settings')}">⚙</button>
   </header>
 
+  {#if playNote}
+    <NoteBox where={t("noteWhere", { n: playNote.index + 1, t: playNote.t.toFixed(2) })} onsave={savePlayNote} oncancel={() => (playNote = null)} />
+  {/if}
   <AiOffNotice onsettings={() => { settingsTab = "ai"; settingsOpen = true; }} onenabled={() => say(t("aiTurnedOn"))} />
 
   {#if diag?.previousCrash}
@@ -1498,7 +1520,7 @@
     {/if}
     {#if playerInfo && source}
       <PlayerBar info={playerInfo} count={source.entries.length} player={() => viewer.playback()} onstop={() => viewer.stop()} onmute={toggleMute}
-        videoShape={prefs.settings.playShape === "video"} video={videoPixels(prefs.settings.video)} onshape={togglePlayShape} />
+        videoShape={prefs.settings.playShape === "video"} video={videoPixels(prefs.settings.video)} onshape={togglePlayShape} onnote={store.readOnly ? undefined : notePlaying} />
     {/if}
     {#if opening}
       <div class="hint">{t("loading")}</div>
