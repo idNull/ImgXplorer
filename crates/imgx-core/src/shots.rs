@@ -8,7 +8,8 @@
 use crate::camera::Camera;
 use crate::easing::Easing;
 use crate::schema::{Rect, Timeline};
-use crate::templates::{Ctx, Keys, clamp_center, frame_rect};
+use crate::fx::Fx;
+use crate::templates::{Ctx, GLIDE, Keys, clamp_center, frame_rect, pan_rect};
 use serde::{Deserialize, Serialize};
 
 /// Un plano.
@@ -41,6 +42,46 @@ pub struct Shot {
     /// Zoom máximo permitido al encuadrar (los detalles pequeños piden más).
     #[serde(default = "default_max_zoom")]
     pub max_zoom: f64,
+    /// Qué hacer si el rectángulo no cabe bien en la forma del vídeo (una viñeta muy ancha en
+    /// vertical): recorrerlo, aislarlo o encuadrarlo entero.
+    #[serde(default, skip_serializing_if = "Fit::is_auto")]
+    pub fit: Fit,
+}
+
+/// Cómo se encuadra un rectángulo que no cabe en la forma del vídeo.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Fit {
+    /// En vertical, recorrerlo si no cabe; si no, entero.
+    #[default]
+    Auto,
+    /// Entero, aunque quede pequeño (lo de siempre).
+    Whole,
+    /// Acercarse y recorrerlo de un extremo al otro durante el tiempo quieto.
+    Pan,
+    /// Entero, con lo de alrededor oscurecido (efecto «isolate»).
+    Isolate,
+}
+
+impl Fit {
+    fn is_auto(&self) -> bool {
+        *self == Fit::Auto
+    }
+}
+
+/// Sentido de lectura (para recorrer las viñetas anchas).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum ReadDir {
+    #[default]
+    Ltr,
+    Rtl,
+}
+
+impl ReadDir {
+    fn is_ltr(&self) -> bool {
+        *self == ReadDir::Ltr
+    }
 }
 
 fn default_move() -> f64 {
@@ -80,6 +121,9 @@ pub struct ShotPlan {
     /// Segundos de página entera al empezar o acabar con `overview`.
     #[serde(default = "default_overview")]
     pub overview_hold: f64,
+    /// Sentido de lectura: las viñetas que se recorren van en ese sentido.
+    #[serde(default, skip_serializing_if = "ReadDir::is_ltr")]
+    pub dir: ReadDir,
 }
 
 fn default_overview() -> f64 {
@@ -103,7 +147,14 @@ pub struct Planned {
     pub timeline: Timeline,
     pub shots: Vec<ShotTimes>,
     pub duration: f64,
+    /// Efectos que piden los planos (aislar una viñeta), con id `shot-…`. Sustituyen a los de un
+    /// plan anterior de la misma imagen.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub fx: Vec<Fx>,
 }
+
+/// Prefijo de los efectos que crean los planos.
+pub const FX_PREFIX: &str = "shot-";
 
 /// Límites para que una entrada disparatada no rompa nada.
 const MAX_HOLD: f64 = 120.0;
@@ -144,8 +195,18 @@ pub fn plan(p: &ShotPlan, ctx: &Ctx) -> Planned {
         keys.hold(if p.shots.is_empty() { overview.max(1.0) } else { overview });
         k = Some(keys);
     }
-    for s in &p.shots {
-        let pose = pose_of(s, ctx);
+    let mut fx = Vec::new();
+    for (n, s) in p.shots.iter().enumerate() {
+        let rect = s.rect.map(clean_rect);
+        let margin = finite(s.margin, 0.04).clamp(0.0, 0.5);
+        let max_zoom = finite(s.max_zoom, 6.0).clamp(1.0, 64.0);
+        // Viñeta que no cabe: se recorre (de serie, solo en vídeo vertical).
+        let pan = match (s.fit, rect) {
+            (Fit::Pan, Some(r)) => pan_rect(r, ctx, margin, max_zoom, p.dir == ReadDir::Rtl),
+            (Fit::Auto, Some(r)) if ctx.aspect < 1.0 => pan_rect(r, ctx, margin, max_zoom, p.dir == ReadDir::Rtl),
+            _ => None,
+        };
+        let pose = pan.map_or_else(|| pose_of(s, ctx), |(a, _)| a);
         let hold = finite(s.hold, 2.0).clamp(0.0, MAX_HOLD);
         let travel = finite(s.travel, 0.8).clamp(0.0, MAX_MOVE);
         let arrive;
@@ -168,7 +229,9 @@ pub fn plan(p: &ShotPlan, ctx: &Ctx) -> Planned {
         let keys = k.as_mut().unwrap();
         let start_hold = keys.last().t;
         let push = finite(s.push, 1.0).clamp(0.5, 2.0);
-        if hold > 0.0 {
+        if let (Some((_, end)), true) = (pan, hold > 0.0) {
+            keys.go(end, hold, GLIDE);
+        } else if hold > 0.0 {
             if (push - 1.0).abs() > 1e-6 {
                 let end = Camera { zoom: (pose.zoom * push).clamp(0.05, 64.0), ..pose };
                 let end = if end.rot == 0.0 { clamp_center(end, ctx) } else { end };
@@ -178,6 +241,9 @@ pub fn plan(p: &ShotPlan, ctx: &Ctx) -> Planned {
             }
         }
         times.push(ShotTimes { arrive, hold: start_hold, end: keys.last().t });
+        if let (Fit::Isolate, Some(r)) = (s.fit, rect) {
+            fx.push(isolate_fx(n, r, arrive, keys.last().t, start_hold - arrive));
+        }
     }
     let mut keys = k.expect("hay al menos la vista general");
     if p.end == Edge::Overview && !p.shots.is_empty() {
@@ -194,7 +260,25 @@ pub fn plan(p: &ShotPlan, ctx: &Ctx) -> Planned {
     if let Some(c) = timeline.camera.first_mut() {
         c.name = Some("Planos".into());
     }
-    Planned { timeline, shots: times, duration }
+    Planned { timeline, shots: times, duration, fx }
+}
+
+/// Efecto que oscurece lo que rodea a la viñeta `r` mientras dura su plano.
+fn isolate_fx(n: usize, r: Rect, from: f64, to: f64, travel: f64) -> Fx {
+    let mut params = std::collections::BTreeMap::new();
+    for (k, v) in [("x", r.x), ("y", r.y), ("w", r.w), ("h", r.h), ("fadeIn", travel.clamp(0.15, 0.8)), ("fadeOut", 0.3)] {
+        params.insert(k.to_owned(), serde_json::json!((v * 10000.0).round() / 10000.0));
+    }
+    Fx {
+        id: format!("{FX_PREFIX}isolate-{}", n + 1),
+        kind: "isolate".into(),
+        start: from,
+        duration: (to - from).max(0.1),
+        intensity: 1.0,
+        preset: None,
+        params,
+        at: None,
+    }
 }
 
 #[cfg(test)]
@@ -215,7 +299,7 @@ mod tests {
 
     #[test]
     fn tiempos_de_cada_plano() {
-        let p = ShotPlan { shots: vec![shot(Some(TOP), 3.0), shot(Some(DETAIL), 2.0)], start: Edge::Overview, end: Edge::Overview, overview_hold: 1.0 };
+        let p = ShotPlan { shots: vec![shot(Some(TOP), 3.0), shot(Some(DETAIL), 2.0)], start: Edge::Overview, end: Edge::Overview, overview_hold: 1.0, dir: ReadDir::Ltr };
         let out = plan(&p, &ctx(16.0 / 9.0));
         // 1 s de página, 0,8 s de llegada, 3 s, 0,8 s, 2 s, 0,8 s de vuelta y 1 s de página.
         assert_eq!(out.shots[0], ShotTimes { arrive: 1.0, hold: 1.8, end: 4.8 });
@@ -225,10 +309,52 @@ mod tests {
     }
 
     #[test]
+    fn vineta_ancha_en_vertical_se_recorre_en_el_sentido_de_lectura() {
+        let c = ctx(9.0 / 16.0);
+        for (dir, from_left) in [(ReadDir::Ltr, true), (ReadDir::Rtl, false)] {
+            let out = plan(&ShotPlan { shots: vec![shot(Some(TOP), 3.0)], start: Edge::Direct, end: Edge::Direct, overview_hold: 1.0, dir }, &c);
+            let (a, b) = (out.timeline.evaluate(0.0, &NoClips), out.timeline.evaluate(3.0, &NoClips));
+            let whole = frame_rect(TOP, &c, 0.04, 6.0);
+            assert!(a.zoom > whole.zoom * 1.4, "se acerca para poder leerla: {} frente a {}", a.zoom, whole.zoom);
+            assert!((a.zoom - b.zoom).abs() < 1e-9 && (a.cy - b.cy).abs() < 1e-9, "solo se desplaza");
+            assert_eq!(a.cx < b.cx, from_left, "sentido {dir:?}");
+            assert_eq!(out.shots[0], ShotTimes { arrive: 0.0, hold: 0.0, end: 3.0 }, "los tiempos no cambian");
+        }
+        // En horizontal la misma viñeta cabe: entera, como siempre.
+        let h = plan(&ShotPlan { shots: vec![shot(Some(TOP), 3.0)], start: Edge::Direct, end: Edge::Direct, overview_hold: 1.0, dir: ReadDir::Ltr }, &ctx(16.0 / 9.0));
+        assert_eq!(h.timeline.evaluate(0.0, &NoClips), h.timeline.evaluate(3.0, &NoClips));
+    }
+
+    #[test]
+    fn vineta_alta_en_horizontal_se_recorre_si_se_pide() {
+        let tall = Rect { x: 0.05, y: 0.05, w: 0.25, h: 0.9 };
+        let c = ctx(16.0 / 9.0);
+        let auto = plan(&ShotPlan { shots: vec![shot(Some(tall), 2.0)], start: Edge::Direct, end: Edge::Direct, overview_hold: 1.0, dir: ReadDir::Ltr }, &c);
+        assert_eq!(auto.timeline.evaluate(0.0, &NoClips), auto.timeline.evaluate(2.0, &NoClips), "en horizontal, de serie, entera");
+        let pan = Shot { fit: Fit::Pan, ..shot(Some(tall), 2.0) };
+        let out = plan(&ShotPlan { shots: vec![pan], start: Edge::Direct, end: Edge::Direct, overview_hold: 1.0, dir: ReadDir::Ltr }, &c);
+        let (a, b) = (out.timeline.evaluate(0.0, &NoClips), out.timeline.evaluate(2.0, &NoClips));
+        assert!(a.cy < b.cy && (a.cx - b.cx).abs() < 1e-9, "de arriba abajo");
+    }
+
+    #[test]
+    fn aislar_crea_su_efecto_durante_el_plano() {
+        let iso = Shot { fit: Fit::Isolate, ..shot(Some(DETAIL), 2.0) };
+        let out = plan(&ShotPlan { shots: vec![shot(Some(TOP), 1.0), iso], start: Edge::Direct, end: Edge::Direct, overview_hold: 1.0, dir: ReadDir::Ltr }, &ctx(16.0 / 9.0));
+        assert_eq!(out.fx.len(), 1);
+        let f = &out.fx[0];
+        assert_eq!((f.kind.as_str(), f.id.as_str()), ("isolate", "shot-isolate-2"));
+        assert!((f.start - out.shots[1].arrive).abs() < 1e-9 && (f.start + f.duration - out.shots[1].end).abs() < 1e-9);
+        assert_eq!(f.params["w"], serde_json::json!(0.1));
+        // El encuadre es el de siempre (entero).
+        assert_eq!(out.timeline.evaluate(out.shots[1].hold + 0.5, &NoClips), frame_rect(DETAIL, &ctx(16.0 / 9.0), 0.04, 6.0));
+    }
+
+    #[test]
     fn mismo_plan_mismos_tiempos_en_cualquier_forma() {
         // Guardado y vuelto a leer (como en el proyecto), el plan da los mismos tiempos en
         // horizontal y en vertical: los sonidos colocados por plano siguen cuadrando.
-        let p = ShotPlan { shots: vec![shot(Some(TOP), 3.0), shot(Some(DETAIL), 2.0)], start: Edge::Overview, end: Edge::Direct, overview_hold: 1.2 };
+        let p = ShotPlan { shots: vec![shot(Some(TOP), 3.0), shot(Some(DETAIL), 2.0)], start: Edge::Overview, end: Edge::Direct, overview_hold: 1.2, dir: ReadDir::Ltr };
         let back: ShotPlan = serde_json::from_str(&serde_json::to_string(&p).unwrap()).unwrap();
         assert_eq!(back, p);
         let (h, v) = (plan(&back, &ctx(16.0 / 9.0)), plan(&back, &ctx(9.0 / 16.0)));
@@ -241,7 +367,9 @@ mod tests {
     fn encuadra_la_vineta_en_16_9_y_en_vertical() {
         for aspect in [16.0 / 9.0, 9.0 / 16.0] {
             let c = ctx(aspect);
-            let out = plan(&ShotPlan { shots: vec![shot(Some(TOP), 2.0)], start: Edge::Direct, end: Edge::Direct, overview_hold: 1.0 }, &c);
+            // Entero (`whole`): en vertical, de serie, una viñeta tan ancha se recorrería.
+            let whole = Shot { fit: Fit::Whole, ..shot(Some(TOP), 2.0) };
+            let out = plan(&ShotPlan { shots: vec![whole], start: Edge::Direct, end: Edge::Direct, overview_hold: 1.0, dir: ReadDir::Ltr }, &c);
             let pose = out.timeline.evaluate(1.0, &NoClips);
             let want = frame_rect(TOP, &c, 0.04, 6.0);
             assert!((pose.cx - want.cx).abs() + (pose.cy - want.cy).abs() + (pose.zoom - want.zoom).abs() < 1e-9, "proporción {aspect}");
@@ -253,7 +381,7 @@ mod tests {
     #[test]
     fn un_detalle_pequeno_acerca_mucho_mas() {
         let c = ctx(16.0 / 9.0);
-        let p = ShotPlan { shots: vec![shot(Some(TOP), 1.0), shot(Some(DETAIL), 1.0)], start: Edge::Direct, end: Edge::Direct, overview_hold: 1.0 };
+        let p = ShotPlan { shots: vec![shot(Some(TOP), 1.0), shot(Some(DETAIL), 1.0)], start: Edge::Direct, end: Edge::Direct, overview_hold: 1.0, dir: ReadDir::Ltr };
         let out = plan(&p, &c);
         let a = out.timeline.evaluate(out.shots[0].hold + 0.5, &NoClips);
         let b = out.timeline.evaluate(out.shots[1].hold + 0.5, &NoClips);
@@ -267,7 +395,7 @@ mod tests {
         let mut s = shot(Some(TOP), 4.0);
         s.easing = Easing::Linear;
         s.push = 1.1;
-        let out = plan(&ShotPlan { shots: vec![s], start: Edge::Overview, end: Edge::Direct, overview_hold: 0.0 }, &c);
+        let out = plan(&ShotPlan { shots: vec![s], start: Edge::Overview, end: Edge::Direct, overview_hold: 0.0, dir: ReadDir::Ltr }, &c);
         let t = out.shots[0];
         let mid = out.timeline.evaluate((t.arrive + t.hold) / 2.0, &NoClips);
         // Lineal: a mitad de camino el centro está a medias entre la página y la viñeta.
@@ -299,7 +427,7 @@ mod tests {
 
     #[test]
     fn sin_planos_se_ve_la_pagina() {
-        let out = plan(&ShotPlan { shots: vec![], start: Edge::Direct, end: Edge::Direct, overview_hold: 2.0 }, &ctx(1.0));
+        let out = plan(&ShotPlan { shots: vec![], start: Edge::Direct, end: Edge::Direct, overview_hold: 2.0, dir: ReadDir::Ltr }, &ctx(1.0));
         assert!((out.duration - 2.0).abs() < 1e-9);
         assert_eq!(out.timeline.evaluate(1.0, &NoClips), Camera::FIT);
     }

@@ -10,7 +10,7 @@ import { FIT, wasm, type Pose } from "../core";
 import { prefs, videoPixels, VIDEO_SIZES, type VideoQuality, type VideoShape, type VideoSize } from "../prefs.svelte";
 import { fresh, type TemplateRef } from "../action/catalog";
 import { itemDuration } from "../action/player";
-import { cameraKey, shotsState } from "../action/shots";
+import { SHOT_FX, cameraKey, shotsState } from "../action/shots";
 import { inline, newAudioClip, toAbs, type AudioBus, type AudioClip, type AudioTracks, type EasingType, type Keyframe, type Timeline } from "../editor/model";
 import { sounds } from "../audio/sounds.svelte";
 import { FX, FX_TYPES, newEffect, type Effect, type FxType } from "../audio/effects";
@@ -495,6 +495,8 @@ export class McpTools {
         rot: num(s, "rot", 0, -360, 360),
         push: num(s, "push", 1, 0.5, 2),
         maxZoom: num(s, "maxZoom", 6, 1, 64),
+        // Si no cabe en la forma del vídeo: recorrer (de serie en vertical), aislar o entera.
+        fit: oneOf(s, "fit", ["auto", "whole", "pan", "isolate"] as const) ?? "auto",
       };
     });
     const plan = {
@@ -502,20 +504,37 @@ export class McpTools {
       start: oneOf(a, "start", ["overview", "direct"] as const) ?? "direct",
       end: oneOf(a, "end", ["overview", "direct"] as const) ?? "direct",
       overviewHold: num(a, "overviewHold", 1, 0, 120),
+      dir,
     };
     const out = JSON.parse(wasm.plan_shots(JSON.stringify(plan), size[0], size[1], this.video().aspect)) as {
       timeline: Timeline;
       shots: { arrive: number; hold: number; end: number }[];
       duration: number;
+      fx?: Fx[];
     };
     // Se guardan los planos: con ellos la cámara se recalcula sola para cualquier otra forma.
     const saved = { plan, aspect: this.video().aspect, key: cameraKey(out.timeline.camera) };
-    this.edit(() => this.store.setTimeline(entry, size, out.timeline, saved));
+    delete (out.timeline as { fx?: unknown }).fx;
+    this.edit(() => {
+      this.store.setTimeline(entry, size, out.timeline, saved);
+      // Los efectos de los planos (aislar una viñeta) sustituyen a los de un plan anterior.
+      const own = this.store.fxFor(entry);
+      if (out.fx?.length || own.some((f) => f.id.startsWith(SHOT_FX)))
+        this.store.editFx(entry, size, (l) => void l.splice(0, l.length, ...l.filter((f) => !f.id.startsWith(SHOT_FX)), ...(out.fx ?? [])));
+    });
     this.show(i);
     const audio = this.store.audioFor(entry);
     const warnings: string[] = [];
     out.shots.forEach((t, k) => {
       if (t.end - t.hold < 1.2 && shots[k].hold > 0) warnings.push(`shot ${k + 1} holds only ${r2(t.end - t.hold)} s`);
+    });
+    // Planos que no caben en esta forma y se ven enteros (pequeños): avisar de las opciones.
+    const aspect = this.video().aspect;
+    shots.forEach((sh, k) => {
+      if (!sh.rect || sh.fit !== "whole") return;
+      const pw = sh.rect.w * size[0], ph = sh.rect.h * size[1];
+      const ratio = Math.max(pw / ph / aspect, aspect / (pw / ph));
+      if (ratio > 1.5) warnings.push(`shot ${k + 1} does not fit the video shape and is shown whole (small): consider fit "pan" or "isolate"`);
     });
     const end = Math.max(out.duration, ...[...audio.voice, ...audio.sfx].map((c) => c.start + c.duration));
     if (end > out.duration + 0.05) warnings.push(`existing sounds last until ${r2(end)} s, longer than the shots (${r2(out.duration)} s): the image will last until then`);

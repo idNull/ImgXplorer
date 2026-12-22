@@ -131,6 +131,7 @@ botón 🎬 o la tecla `A`.
 
 - **Plantillas**, para todas las imágenes o solo para la actual:
   - **Cómic por viñetas**: recorre las viñetas en orden de lectura, de derecha a izquierda (manga) o de izquierda a derecha.
+    - **Viñetas que no caben** en la forma del vídeo (una muy ancha en vertical): *Automáticas* (de fábrica) las **recorre** en vídeo vertical; la cámara se acerca para que se lean y va de un lado al otro en el sentido de lectura mientras se leen. *Recorrerlas* lo hace también en horizontal (con las viñetas muy altas, de arriba abajo). *Enteras* las deja enteras aunque queden pequeñas.
     - Viñetas **detectadas automáticamente** (calles blancas o negras) o por **rejilla** de filas × columnas.
     - Una viñeta alta que ocupa dos filas se lee en su sitio.
     - Las viñetas se ven numeradas sobre la página mientras se ajusta la plantilla.
@@ -207,7 +208,7 @@ Temblores, destellos, ondas expansivas y recursos del manga colocados en la lín
   | ✨ Poder | Aberración que pulsa, onda y destello | — |
   | 💔 Daño | Destello rojo, temblor y glitch | Golpe |
 
-- **Efectos sueltos** (cada uno con ajustes predefinidos y sus mandos): 〰 temblor, 🔍 golpe de zoom, ⚡ destello, ◎ onda expansiva, 🌈 aberración / glitch (el rojo y el azul se separan en toda la imagen, más hacia los bordes; el glitch rompe la imagen en franjas de alto variable con los colores aún más separados), 💫 desenfoque radial, ✳ líneas de concentración, ≡ líneas de velocidad, ◐ fotograma de impacto, 🎨 color (sepia, gris, frío, cálido, tinte), ◯ viñeta y 🌊 ondulación.
+- **Efectos sueltos** (cada uno con ajustes predefinidos y sus mandos): 〰 temblor, 🔍 golpe de zoom, ⚡ destello, ◎ onda expansiva, 🌈 aberración / glitch (el rojo y el azul se separan en toda la imagen, más hacia los bordes; el glitch rompe la imagen en franjas de alto variable con los colores aún más separados), 💫 desenfoque radial, ✳ líneas de concentración, ≡ líneas de velocidad, ◐ fotograma de impacto, 🎨 color (sepia, gris, frío, cálido, tinte), ◯ viñeta, 🌊 ondulación y ▣ aislar viñeta (lo que rodea a un rectángulo de la página se oscurece o se aclara, con borde suave, para que esa viñeta se lea sola).
 - **💥 Onomatopeyas animadas**: letras de cómic («¡KABOOM!», «¡ZAS!») sobre la imagen, con la fuente Bangers (incluida, licencia SIL OFL).
   - Texto, color, contorno, tamaño, giro y animación: **aparecer de golpe**, **temblar**, **crecer**, **con rebote** o **entrar de lado**. Se desvanecen al final.
   - Van pegadas a su punto (**⌖ Elegir**): se mueven con la cámara, tiemblan con el temblor y les afectan el destello, el color o el negativo, como al dibujo.

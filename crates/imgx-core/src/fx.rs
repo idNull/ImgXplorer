@@ -312,6 +312,29 @@ pub const CATALOG: &[FxInfo] = &[
             Preset { id: "dizzy", duration: 2.0, params: &[("amp", N(1.2)), ("freq", N(3.0)), ("speed", N(0.6))] },
         ],
     },
+    // Aislar una viñeta: lo que queda fuera del rectángulo (x, y, w, h de la imagen) se oscurece,
+    // con un borde suave. Lo crean los planos con `fit: isolate` y se puede poner a mano.
+    FxInfo {
+        kind: "isolate",
+        sustained: true,
+        duration: 3.0,
+        params: &[
+            num("x", 0.0, 1.0, 0.005, 0.1, ""),
+            num("y", 0.0, 1.0, 0.005, 0.1, ""),
+            num("w", 0.01, 1.0, 0.005, 0.8, ""),
+            num("h", 0.01, 1.0, 0.005, 0.3, ""),
+            num("amount", 0.0, 1.0, 0.05, 0.7, ""),
+            num("feather", 0.0, 10.0, 0.5, 2.0, "%"),
+            choice("color", &["black", "white"], "black"),
+            num("fadeIn", 0.0, 3.0, 0.05, 0.4, "s"),
+            num("fadeOut", 0.0, 3.0, 0.05, 0.3, "s"),
+        ],
+        presets: &[
+            Preset { id: "dim", duration: 3.0, params: &[] },
+            Preset { id: "spotlight", duration: 3.0, params: &[("amount", N(0.9)), ("feather", N(4.0))] },
+            Preset { id: "paper", duration: 3.0, params: &[("color", S("white")), ("amount", N(0.75))] },
+        ],
+    },
     // Onomatopeya («¡BOOM!», «¡ZAS!»): letras de cómic sobre la imagen, pegadas a su punto (se
     // mueven con la cámara y con el temblor).
     FxInfo {
@@ -629,6 +652,9 @@ pub struct FxFrame {
     pub vignette: [f64; 5],
     /// amplitud, ondas por pantalla, fase.
     pub wave: [f64; 3],
+    /// Aislar: cantidad, izquierda, arriba, derecha, abajo (px), borde suave (px), color (0
+    /// negro, 1 blanco), sin uso.
+    pub isolate: [f64; 8],
     /// Textos de ese instante (onomatopeyas y subtítulos), en el orden de la lista.
     pub texts: Vec<TextSprite>,
 }
@@ -715,13 +741,14 @@ impl Default for FxFrame {
             color: [0.0; 7],
             vignette: [0.0; 5],
             wave: [0.0; 3],
+            isolate: [0.0; 8],
             texts: Vec::new(),
         }
     }
 }
 
 /// Número de valores de [`FxFrame::to_vec`].
-pub const FRAME_LEN: usize = 1 + 6 + 4 + 5 + 3 + 3 + 11 + 2 + 7 + 5 + 3;
+pub const FRAME_LEN: usize = 1 + 6 + 4 + 5 + 3 + 3 + 11 + 2 + 7 + 5 + 3 + 8;
 
 impl FxFrame {
     /// ¿Hace falta la pasada de efectos de imagen (todo menos el movimiento de cámara)?
@@ -739,14 +766,15 @@ impl FxFrame {
             || self.color[6].abs() > 1e-4
             || self.vignette[0] > 1e-4
             || self.wave[0] > 1e-4
+            || self.isolate[0] > 1e-4
     }
 
     /// Valores en orden fijo para la interfaz: `[post, cam(6), flash(4), shock(5), chroma(3),
-    /// blur(3), lines(11), impact(2), color(7), vignette(5), wave(3)]`.
+    /// blur(3), lines(11), impact(2), color(7), vignette(5), wave(3), isolate(8)]`.
     pub fn to_vec(&self) -> Vec<f64> {
         let mut v = Vec::with_capacity(FRAME_LEN);
         v.push(if self.post() { 1.0 } else { 0.0 });
-        for s in [&self.cam[..], &self.flash, &self.shock, &self.chroma, &self.blur, &self.lines, &self.impact, &self.color, &self.vignette, &self.wave] {
+        for s in [&self.cam[..], &self.flash, &self.shock, &self.chroma, &self.blur, &self.lines, &self.impact, &self.color, &self.vignette, &self.wave, &self.isolate] {
             v.extend_from_slice(s);
         }
         v
@@ -1026,6 +1054,19 @@ pub fn frame(list: &[Fx], t: f64, view: &View) -> FxFrame {
                     out.vignette = [a, p.num("size"), c[0], c[1], c[2]];
                 }
             }
+            "isolate" => {
+                let a = (p.num("amount") * sustained * k).min(1.0);
+                if a > out.isolate[0] {
+                    let (x, y) = (p.num("x"), p.num("y"));
+                    let (x1, y1) = ((x + p.num("w")).min(1.0), (y + p.num("h")).min(1.0));
+                    // Las cuatro esquinas en pantalla (con giro, su caja).
+                    let pts = [(x, y), (x1, y), (x, y1), (x1, y1)].map(|(u, v)| apply(m, (u * view.img.0, v * view.img.1)));
+                    let (l, r) = pts.iter().fold((f64::MAX, f64::MIN), |(a, b), q| (a.min(q.0), b.max(q.0)));
+                    let (t, b) = pts.iter().fold((f64::MAX, f64::MIN), |(a, c), q| (a.min(q.1), c.max(q.1)));
+                    let white = if p.choice("color") == "white" { 1.0 } else { 0.0 };
+                    out.isolate = [a, l, t, r, b, p.num("feather") * unit, white, 0.0];
+                }
+            }
             "wave" => {
                 let a = p.num("amp") * unit * sustained * k;
                 if a > out.wave[0] {
@@ -1167,6 +1208,25 @@ mod tests {
         let list = [fx("flash", 2.0, 0.5)];
         assert_eq!(frame(&list, 1.9, &view()), FxFrame::default());
         assert_eq!(frame(&list, 2.5, &view()), FxFrame::default());
+        assert_eq!(to_len(), FRAME_LEN);
+    }
+
+    #[test]
+    fn aislar_marca_la_vineta_en_pantalla() {
+        let mut f = fx("isolate", 1.0, 2.0);
+        for (k, v) in [("x", 0.25), ("y", 0.25), ("w", 0.5), ("h", 0.5)] {
+            f.params.insert(k.into(), serde_json::json!(v));
+        }
+        let list = [f];
+        let at = |t| frame(&list, t, &view());
+        assert_eq!(at(0.5), FxFrame::default(), "antes de empezar, nada");
+        let mid = at(2.0);
+        assert!(mid.post() && (mid.isolate[0] - 0.7).abs() < 1e-9, "cantidad de serie a mitad: {:?}", mid.isolate);
+        // Con la imagen entera en pantalla, el rectángulo va del 25 % al 75 % de lo que se ve.
+        let fit = view();
+        let corners = (mid.isolate[1], mid.isolate[2], mid.isolate[3], mid.isolate[4]);
+        assert!(corners.0 < corners.2 && corners.1 < corners.3 && corners.0 > 0.0 && corners.3 < fit.vp.1, "{corners:?}");
+        assert!(at(1.1).isolate[0] < mid.isolate[0], "entra suave");
         assert_eq!(to_len(), FRAME_LEN);
     }
 

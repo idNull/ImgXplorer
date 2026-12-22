@@ -90,6 +90,8 @@ Si algo falla, el registro está en `~/.local/share/com.imgxplorer.app/logs/` (L
 | Planos de la IA en horizontal; cambiar a vertical: se encuadra solo, con los mismos tiempos («🎬 Planos» en el editor) | ☐ | ☐ | ☐ |
 | Retocar a mano en vertical, volver a horizontal y otra vez a vertical: el retoque sigue; «Volver a los planos» lo quita | ☐ | ☐ | ☐ |
 | Historia con planos en el móvil: en vertical y en horizontal encuadra bien cada viñeta | ☐ | ☐ | ☐ |
+| En vertical, una viñeta ancha se recorre de lado a lado y se lee («Cómic por viñetas» y planos de la IA) | ☐ | ☐ | ☐ |
+| Efecto ▣ Aislar viñeta: el resto de la página se oscurece, también en el MP4 exportado | ☐ | ☐ | ☐ |
 | Corregir viñetas a mano | ☐ | ☐ | ☐ |
 | Editor (`E`): claves con `K`, grabar con `G`, mover y recortar clips | ☐ | ☐ | ☐ |
 | `Ctrl+Z` / `Ctrl+Mayús+Z` en todo lo anterior | ☐ | ☐ | ☐ |

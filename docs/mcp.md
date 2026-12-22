@@ -77,7 +77,12 @@ La IA decide **qué** encuadrar y **cuánto tiempo**; las poses las calcula `img
   - llega en `move` segundos con su curva (`move: 0` es un corte seco);
   - se queda `hold` segundos;
   - `push` es un acercamiento lento durante ese tiempo;
-  - `margin`, `zoom`, `rot` y `maxZoom` afinan el encuadre.
+  - `margin`, `zoom`, `rot` y `maxZoom` afinan el encuadre;
+  - `fit` dice qué hacer si el rectángulo no cabe en la forma del vídeo (una viñeta ancha en vertical, una alta en horizontal):
+    - `pan`: se acerca para que se lea y la recorre durante `hold`, en el sentido de lectura (`direction`);
+    - `isolate`: la encuadra entera y oscurece el resto de la página, con un efecto `isolate` de id `shot-isolate-N`. Al volver a planificar, se sustituyen;
+    - `whole`: entera, aunque quede pequeña;
+    - `auto`: de serie, `pan` en vídeo vertical y `whole` en el resto. `plan_shots` avisa de los planos `whole` que no caben.
 - **Inicio y final**: `start`/`end` `overview` enseñan la página entera al empezar o acabar.
 - **Lo que devuelve**: los tiempos de cada plano (`arrive`, `hold`, `end`), que la IA usa para colocar voces y efectos.
 - **El resultado** es un clip de keyframes normal («Planos»), editable en el editor. Conserva los sonidos de la imagen.

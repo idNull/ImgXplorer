@@ -434,6 +434,16 @@
               "note": {
                 "type": "string",
                 "description": "Why (for your own summary)."
+              },
+              "fit": {
+                "type": "string",
+                "enum": [
+                  "auto",
+                  "whole",
+                  "pan",
+                  "isolate"
+                ],
+                "description": "When the target does not fit the video shape (a wide panel in portrait, a tall one in landscape): pan = zoom in to read it and travel across it during the hold, in reading order; isolate = frame it whole and darken everything around it; whole = frame it whole (may look small). Default auto: pan in portrait videos, whole otherwise."
               }
             },
             "required": [

@@ -52,6 +52,7 @@ export const FX_ICON: Record<string, string> = {
   impact: "◐",
   color: "🎨",
   vignette: "◯",
+  isolate: "▣",
   wave: "🌊",
   text: "💥",
   caption: "💬",

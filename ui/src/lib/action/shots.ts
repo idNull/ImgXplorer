@@ -67,3 +67,6 @@ export function timelineForAspect(it: Item, aspect: number): Timeline {
     return tl;
   }
 }
+
+/** Prefijo de los efectos que crean los planos (aislar una viñeta): se sustituyen al replanificar. */
+export const SHOT_FX = "shot-";

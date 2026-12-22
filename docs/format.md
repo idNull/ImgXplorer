@@ -113,6 +113,8 @@ Easing: `linear`, `ease-in`, `ease-out`, `ease-in-out`, `bounce`, `elastic`, `st
 ```
 
 - **`plan`:** los planos, como en `crates/imgx-core/src/shots.rs`. El rectángulo, en coordenadas normalizadas; sin rectángulo, la página entera.
+  - **`fit` de cada plano:** `auto`, `whole`, `pan` o `isolate`; si falta, `auto`.
+  - **`dir` del plan:** `ltr` o `rtl`; si falta, `ltr`. Es el sentido en que se recorren las viñetas que no caben.
 - **`aspect`:** la proporción (ancho / alto) para la que está calculada `timeline.camera`.
 - **`key`:** huella de la cámara tal como salió de los planos. Si ya no coincide, se retocó a mano en esa forma.
 - **`edited`:** cámaras retocadas a mano en otras formas, que vuelven al regresar a esa forma.
@@ -169,6 +171,7 @@ El modo noche no está en el proyecto: es un ajuste de lectura de la app.
   | `impact` | Fotograma de impacto | `mode` negative/bw/both, `blink` Hz 0–3 (0) |
   | `color` | Sepia, gris o tinte | `mode` sepia/gray/cold/warm/tint, `amount` 0–1 (0.8), `tint` #rrggbb, `contrast` % (0), `fadeIn`, `fadeOut` |
   | `vignette` | Bordes oscuros (o claros) | `amount` 0–1 (0.6), `size` 0.2–1 (0.6), `pulse` Hz (0), `color` black/red/white, `fadeIn`, `fadeOut` |
+  | `isolate` | Aislar una viñeta: fuera del rectángulo, oscuro (o claro) | `x`, `y`, `w`, `h` (rectángulo de la imagen, 0–1), `amount` 0–1 (0.7), `feather` % (2), `color` black/white, `fadeIn` (0.4), `fadeOut` (0.3) |
   | `wave` | Ondulación | `amp` % (0.6), `freq` (6), `speed` Hz (1), `fadeIn`, `fadeOut` |
   | `text` | Onomatopeya animada, pegada a su punto | `text` (¡BOOM!, hasta 40), `color` (#ffd400), `outline` (#000000), `height` % (18), `rot` ° (−8), `anim` pop/shake/grow/bounce/slide, `fadeOut` s (0.25) |
   | `caption` | Subtítulo, cartel o narración, fijo en la pantalla | `text` (hasta 300, admite saltos de línea), `style` subtitle/title/narration, `height` % (4.5), `color` (#ffffff), `fadeIn`, `fadeOut` |
@@ -235,7 +238,7 @@ genera al reproducir, porque depende de la proporción de la pantalla o del víd
 
 | `id` | Parámetros (valor por defecto) |
 |---|---|
-| `comic` | `mode` auto\|grid (auto), `rows` (3), `cols` (2), `dir` rtl\|ltr (rtl), `hold` s por viñeta (2), `move` s de paso (0.8), `margin` (0.04), `maxZoom` (4), `overview` página entera al empezar y acabar (true) |
+| `comic` | `mode` auto\|grid (auto), `rows` (3), `cols` (2), `dir` rtl\|ltr (rtl), `hold` s por viñeta (2), `move` s de paso (0.8), `margin` (0.04), `maxZoom` (4), `overview` página entera al empezar y acabar (true), `wide` auto\|whole\|pan, viñetas que no caben en la forma del vídeo: `auto` las recorre en vertical (auto) |
 | `scroll` | `dir` down\|up\|right\|left (down), `speed` pantallas/s (0.25), `fill` ocupación transversal (1), `pauseStart` (1), `pauseEnd` (1) |
 | `bounce` | `cycles` (2), `period` s (2), `zoom` (1.5), `lift` (0.12), `easing` ease-in-out\|linear\|bounce\|elastic |
 | `ken-burns` | `duration` (6), `zoom` (1.3), `focus` center\|top\|bottom\|left\|right, `way` in\|out |

@@ -96,6 +96,8 @@ const COMIC: &[ParamSpec] = &[
     num("margin", 0.0, 0.3, 0.01, 0.04),
     num("maxZoom", 1.0, 8.0, 0.1, 4.0),
     flag("overview", true),
+    // Viñetas que no caben en la forma del vídeo: `auto` las recorre en vertical.
+    choice("wide", &["auto", "whole", "pan"], "auto"),
 ];
 
 const BOUNCE: &[ParamSpec] = &[
@@ -256,6 +258,52 @@ pub fn frame_rect(r: Rect, ctx: &Ctx, margin: f64, max_zoom: f64) -> Camera {
     clamp_center(Camera { cx: r.x + r.w / 2.0, cy: r.y + r.h / 2.0, zoom, rot: 0.0 }, ctx)
 }
 
+/// Una viñeta «no cabe» si al encuadrarla entera queda vacía más de esta fracción del viewport en
+/// el otro eje (proporción entre las dos escalas posibles).
+const PAN_MIN: f64 = 1.5;
+/// Al recorrerla, la viñeta mide como mucho estas pantallas a lo largo.
+const PAN_MAX: f64 = 2.5;
+
+/// Recorrido de una viñeta que no cabe en la forma del vídeo (muy ancha en vertical o muy alta en
+/// horizontal): la cámara se acerca para que se lea y la recorre de un extremo al otro, en el
+/// sentido de lectura (`rtl`: de derecha a izquierda; en vertical, siempre de arriba abajo).
+/// Devuelve la pose de inicio y la de final, o `None` si la viñeta cabe bien entera.
+pub fn pan_rect(r: Rect, ctx: &Ctx, margin: f64, max_zoom: f64, rtl: bool) -> Option<(Camera, Camera)> {
+    let fit = Camera::fit_scale(ctx.img, ctx.vp());
+    let k = 1.0 + 2.0 * margin;
+    let (vw, vh) = ctx.vp();
+    let sx = vw / (r.w * ctx.img.0 * k);
+    let sy = vh / (r.h * ctx.img.1 * k);
+    let wide = sy > sx;
+    let ratio = if wide { sy / sx } else { sx / sy };
+    if !ratio.is_finite() || ratio < PAN_MIN {
+        return None;
+    }
+    let s = if wide { sy.min(sx * PAN_MAX) } else { sx.min(sy * PAN_MAX) };
+    let zoom = (s / fit).clamp(1.0, max_zoom.max(1.0));
+    let scale = fit * zoom;
+    // Fracción de la imagen que se ve a lo largo del recorrido, y los dos extremos.
+    let (start, end) = if wide {
+        let vis = vw / (scale * ctx.img.0);
+        let (a, b) = (r.x - r.w * margin + vis / 2.0, r.right() + r.w * margin - vis / 2.0);
+        if b - a < 0.01 {
+            return None;
+        }
+        let cy = r.y + r.h / 2.0;
+        let (a, b) = if rtl { (b, a) } else { (a, b) };
+        (Camera { cx: a, cy, zoom, rot: 0.0 }, Camera { cx: b, cy, zoom, rot: 0.0 })
+    } else {
+        let vis = vh / (scale * ctx.img.1);
+        let (a, b) = (r.y - r.h * margin + vis / 2.0, r.bottom() + r.h * margin - vis / 2.0);
+        if b - a < 0.01 {
+            return None;
+        }
+        let cx = r.x + r.w / 2.0;
+        (Camera { cx, cy: a, zoom, rot: 0.0 }, Camera { cx, cy: b, zoom, rot: 0.0 })
+    };
+    Some((clamp_center(start, ctx), clamp_center(end, ctx)))
+}
+
 fn easing_named(name: &str) -> Easing {
     match name {
         "linear" => Easing::Linear,
@@ -266,7 +314,7 @@ fn easing_named(name: &str) -> Easing {
 }
 
 /// Arranque y frenada suaves para recorridos largos.
-const GLIDE: Easing = Easing::CubicBezier { x1: 0.35, y1: 0.0, x2: 0.65, y2: 1.0 };
+pub(crate) const GLIDE: Easing = Easing::CubicBezier { x1: 0.35, y1: 0.0, x2: 0.65, y2: 1.0 };
 
 fn scroll(p: &Params, ctx: &Ctx) -> Keys {
     let dir = p.choice("dir");
@@ -312,8 +360,15 @@ fn comic(p: &Params, ctx: &Ctx) -> Keys {
     let overview = p.flag("overview");
     let mut k = Keys::new(Camera::FIT);
     let list = panels(p, ctx);
+    let rtl = p.choice("dir") == "rtl";
+    let wide = p.choice("wide");
     for (i, r) in list.iter().enumerate() {
-        let pose = frame_rect(*r, ctx, p.num("margin"), p.num("maxZoom"));
+        let pan = match wide {
+            "pan" => pan_rect(*r, ctx, p.num("margin"), p.num("maxZoom"), rtl),
+            "auto" if ctx.aspect < 1.0 => pan_rect(*r, ctx, p.num("margin"), p.num("maxZoom"), rtl),
+            _ => None,
+        };
+        let pose = pan.map_or_else(|| frame_rect(*r, ctx, p.num("margin"), p.num("maxZoom")), |(a, _)| a);
         if i == 0 && !overview {
             k = Keys::new(pose);
         } else {
@@ -322,7 +377,10 @@ fn comic(p: &Params, ctx: &Ctx) -> Keys {
             }
             k.go(pose, mv, Easing::EaseInOut);
         }
-        k.hold(hold);
+        match pan {
+            Some((_, end)) => k.go(end, hold, GLIDE),
+            None => k.hold(hold),
+        }
     }
     if overview {
         k.go(Camera::FIT, mv, Easing::EaseInOut);

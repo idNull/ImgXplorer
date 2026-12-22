@@ -17,6 +17,10 @@ result, open that file with your own image viewing tool (for example Codex `view
    Shots made with `plan_shots` are saved with the image: if you (or the user) change the shape later, every
    image re-frames by itself with the same timing, so a second export in another shape needs no new planning.
    Review the new shape with `render_frames`. `set_keyframes` cameras do not adapt: prefer `plan_shots`.
+   Panels that do not fit the shape (a wide panel in portrait, a tall one in landscape) have a `fit` per shot:
+   `pan` zooms in so it can be read and travels across it during the hold (default in portrait), `isolate` frames
+   it whole and darkens the rest of the page, `whole` keeps it whole and small. `plan_shots` warns when a shot
+   shown whole would look small.
 3. **Look at every page.** `view_image` shows the page with numbered panels in reading order. Decide the reading
    direction: western comics `ltr`, manga `rtl`. Pass the same `direction` to `view_image`, `view_panel` and
    `plan_shots`. If panels are wrong (merged, missing, split), fix them with `set_panels` and look again.

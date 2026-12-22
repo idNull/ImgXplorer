@@ -38,9 +38,9 @@ export const ADJ_LEN = 16;
 const NO_ADJ = new Float32Array(ADJ_LEN);
 
 /**
- * Efectos especiales de un instante, tal como los calcula el núcleo (`WasmFx.frame`): 50 valores
+ * Efectos especiales de un instante, tal como los calcula el núcleo (`WasmFx.frame`): 58 valores
  * `[post, cam(6), flash(4), shock(5), chroma(3), blur(3), lines(11), impact(2), color(7),
- * vignette(5), wave(3)]`, o vacío si no hay ninguno activo.
+ * vignette(5), wave(3), isolate(8)]`, o vacío si no hay ninguno activo.
  */
 export type FxFrame = ArrayLike<number> & { texts?: TextDraw[] };
 
@@ -51,7 +51,7 @@ export interface Lens {
   r: number;
   zoom: number;
 }
-export const FX_LEN = 50;
+export const FX_LEN = 58;
 
 /** Compone dos afines: primero `m`, luego `s` (mismo orden que el núcleo). */
 export function then(m: Affine, s: ArrayLike<number>): Affine {
@@ -187,7 +187,7 @@ precision highp float;
 uniform sampler2D u_src;
 uniform vec2 u_res;
 uniform vec2 u_vp;
-uniform float u_f[50];
+uniform float u_f[58];
 out vec4 color;
 const float TAU = 6.2831853;
 float hash(float x) { return fract(sin(x * 12.9898 + 78.233) * 43758.5453); }
@@ -203,6 +203,7 @@ vec3 chroma(vec2 q, float a) {
 float luma(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
 void main() {
   vec2 p = vec2(gl_FragCoord.x, u_res.y - gl_FragCoord.y) / u_res * u_vp;
+  vec2 p0 = p;
   // Ondulación
   float wa = u_f[47];
   if (wa > 0.0) {
@@ -289,6 +290,13 @@ void main() {
     float v = length((p / u_vp - 0.5) * vec2(u_vp.x / u_vp.y, 1.0));
     float m = smoothstep(u_f[43] * 0.45, u_f[43] * 0.45 + 0.5, v) * u_f[42];
     c = mix(c, vec3(u_f[44], u_f[45], u_f[46]), m);
+  }
+  // Aislar una viñeta: fuera de su rectángulo (px de pantalla), oscuro o claro con borde suave.
+  if (u_f[50] > 0.0) {
+    vec2 q = max(vec2(u_f[51], u_f[52]) - p0, p0 - vec2(u_f[53], u_f[54]));
+    float d = length(max(q, 0.0));
+    float m = (u_f[55] > 0.0 ? smoothstep(0.0, u_f[55], d) : step(0.001, d)) * u_f[50];
+    c = mix(c, vec3(u_f[56]), m);
   }
   // Destello
   c = mix(c, vec3(u_f[7], u_f[8], u_f[9]), u_f[10]);
