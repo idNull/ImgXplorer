@@ -7,7 +7,7 @@ import type { AmbientClip, Dir, Note, ProjectStore, Rect, Transition, Transition
 import { exportVideo, ExportCancelled, type ExportSpec } from "../export/exporter";
 import type { PictureRef } from "../viewer/picture";
 import { FIT, wasm, type Pose } from "../core";
-import { prefs, videoPixels, VIDEO_SIZES, type VideoQuality, type VideoShape, type VideoSize } from "../prefs.svelte";
+import { prefs, videoPixels, type PlayShape, VIDEO_SIZES, type VideoQuality, type VideoShape, type VideoSize } from "../prefs.svelte";
 import { fresh, type TemplateRef } from "../action/catalog";
 import { itemDuration } from "../action/player";
 import { SHOT_FX, cameraKey, shotsState } from "../action/shots";
@@ -1410,6 +1410,26 @@ export class McpTools {
     return json({ range: { from, to }, images: starts, ...report, notes });
   }
 
+  /** Forma de reproducción que había antes de que la IA pidiera otra (se devuelve al parar). */
+  private shapeBack: PlayShape | null = null;
+  private shapeWatch = 0;
+
+  /** La IA reproduce con una forma: se cambia mientras dure y, al parar, vuelve la del usuario. */
+  private playWithShape(shape: PlayShape | undefined) {
+    if (!shape || shape === prefs.settings.playShape) return;
+    this.shapeBack ??= prefs.settings.playShape;
+    prefs.settings.playShape = shape;
+    clearInterval(this.shapeWatch);
+    // Se mira cada medio segundo si sigue reproduciendo (la persona puede pararla con ■ o Esc).
+    this.shapeWatch = window.setInterval(() => {
+      if (this.ctx.playing()) return;
+      clearInterval(this.shapeWatch);
+      if (this.shapeBack) prefs.settings.playShape = this.shapeBack;
+      this.shapeBack = null;
+      prefs.saveSettings();
+    }, 500);
+  }
+
   async t_play(a: Args): Promise<ToolResult> {
     this.src();
     if (a.stop === true) {
@@ -1417,12 +1437,20 @@ export class McpTools {
       return json({ playing: false });
     }
     const i = a.image === undefined ? this.ctx.index() : this.img(a).i;
+    const shape = oneOf(a, "shape", ["video", "window"] as const);
     if (this.ctx.playing()) this.ctx.stop();
     this.ctx.go(i);
     // El visor tiene que haber cargado la imagen antes de reproducir.
     await new Promise((r) => setTimeout(r, 300));
+    this.playWithShape(shape);
     this.ctx.play(i);
-    return json({ playing: true, from: i, note: "Playing in the app for the user. You cannot hear it: ask the user what they think." });
+    const v = this.video();
+    return json({
+      playing: true,
+      from: i,
+      shape: prefs.settings.playShape === "video" ? `video ${v.width}×${v.height} (bands at the sides)` : "window",
+      note: "Playing in the app for the user. You cannot hear it: ask the user what they think.",
+    });
   }
 
   // -------------------------------------------------------------------------------------------

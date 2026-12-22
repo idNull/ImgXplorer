@@ -52,7 +52,7 @@ Los nombres y las descripciones están en inglés, que es lo que mejor entienden
 | Ajustes de imagen | `get_adjust`, `set_adjust` (limpiar escaneo, brillo, contraste, color, nitidez, blanco y negro o sepia; una imagen o todas) |
 | Efectos especiales | `fx_catalog`, `add_fx` (situación o efecto suelto, en segundos o en un plano de `plan_shots` con desfase, y con punto), `edit_fx`, `remove_fx` |
 | Voces con IA | `cast_get`, `cast_set`, `voice_list`, `voice_design`, `script_get`, `script_set`, `voices_estimate`, `voices_generate`, `sfx_generate`, `music_generate` |
-| Revisar | `summary`, `render_frames`, `sound_report`, `play`, `get_notes`, `add_note`, `resolve_note` (notas en la línea de tiempo) |
+| Revisar | `summary`, `render_frames`, `sound_report`, `play` (con `shape: "video"`, con la forma del vídeo exportado; al parar vuelve la del usuario), `get_notes`, `add_note`, `resolve_note` (notas en la línea de tiempo) |
 | Terminar | `export_video`, `export_story` (historia `.imgxstory` para compartir), `export_status`, `cancel_export`, `inspect_video` |
 
 ### Planos de director (`plan_shots`)

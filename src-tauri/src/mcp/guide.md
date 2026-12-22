@@ -38,7 +38,9 @@ result, open that file with your own image viewing tool (for example Codex `view
    `add_ambient`, effects with `edit_track`. Then `sound_report` and fix problems.
    **Visual effects** where a panel calls for them (see the section): `add_fx`, then `render_frames` to check.
 9. **Summary.** `summary` lists every image with warnings. Fix all warnings that matter.
-10. **Ask the user to watch** with `play` (they can hear; you cannot) before exporting, when it makes sense.
+10. **Ask the user to watch** with `play` (they can hear; you cannot) before exporting, when it makes sense. For a
+    portrait or square video use `play` with `shape: "video"`, so they see the exported framing (bands at the
+    sides) instead of the window's shape; their own choice comes back when playback stops.
 11. **Export.** `export_video`, then poll `export_status` every few seconds until done.
 12. **Check the MP4.** `inspect_video` with the times of a few key moments: duration, sound present, frames look
     right. Tell the user where the file is and what you did.

@@ -1870,7 +1870,7 @@
   },
   {
     "name": "play",
-    "description": "Play the animation with sound in the app from an image, for the user to watch and listen. stop=true stops it.",
+    "description": "Play the animation with sound in the app from an image, for the user to watch and listen. stop=true stops it. With shape \"video\" the user sees exactly the exported framing (portrait, square…).",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -1879,6 +1879,14 @@
         },
         "stop": {
           "type": "boolean"
+        },
+        "shape": {
+          "type": "string",
+          "enum": [
+            "video",
+            "window"
+          ],
+          "description": "video: play with the exported video's shape (bands at the sides), to show the user exactly what the video will look like (e.g. portrait). window: the whole window. Only for this playback: the user's choice comes back when it stops. Default: the user's current choice."
         }
       }
     }
