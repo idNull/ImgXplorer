@@ -24,6 +24,8 @@ result, open that file with your own image viewing tool (for example Codex `view
 3. **Look at every page.** `view_image` shows the page with numbered panels in reading order. Decide the reading
    direction: western comics `ltr`, manga `rtl`. Pass the same `direction` to `view_image`, `view_panel` and
    `plan_shots`. If panels are wrong (merged, missing, split), fix them with `set_panels` and look again.
+   Without `direction`, the app uses the comic's own (its comic template, or the reading mode the user chose)
+   or else the user's default from Settings, so check `view_image` → `direction` and ask if it looks wrong.
 4. **Read the panels.** `view_panel` each panel (or a region) at high resolution. Count the words in balloons and
    captions, notice the important details, the action and the mood.
 5. **Plan the shots** of each image with `plan_shots` (see timing rules). Use panels for normal reading, `rect`

@@ -193,6 +193,13 @@
           <span>{t("resume")}</span>
           <input type="checkbox" checked={s.resume} onchange={(e) => set("resume", e.currentTarget.checked)} />
         </label>
+        <label class="row" title={t("readingDirHelp")}>
+          <span>{t("readingDir")}</span>
+          <select value={s.readingDir} onchange={(e) => set("readingDir", e.currentTarget.value as typeof s.readingDir)}>
+            <option value="ltr">{t("readingDirLtr")}</option>
+            <option value="rtl">{t("readingDirRtl")}</option>
+          </select>
+        </label>
         <label class="row" title={t("fileDialogHelp")}>
           <span>{t("fileDialog")}</span>
           <select value={s.fileDialog} onchange={(e) => set("fileDialog", e.currentTarget.value as typeof s.fileDialog)}>

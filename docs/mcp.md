@@ -79,7 +79,7 @@ La IA decide **qué** encuadrar y **cuánto tiempo**; las poses las calcula `img
   - `push` es un acercamiento lento durante ese tiempo;
   - `margin`, `zoom`, `rot` y `maxZoom` afinan el encuadre;
   - `fit` dice qué hacer si el rectángulo no cabe en la forma del vídeo (una viñeta ancha en vertical, una alta en horizontal):
-    - `pan`: se acerca para que se lea y la recorre durante `hold`, en el sentido de lectura (`direction`);
+    - `pan`: se acerca para que se lea y la recorre durante `hold`, en el sentido de lectura (`direction`). Si no se da `direction`, sale de la plantilla de cómic de la imagen, del sentido elegido para ese cómic en 📖 o, si no, del «sentido de lectura de serie» de los ajustes;
     - `isolate`: la encuadra entera y oscurece el resto de la página, con un efecto `isolate` de id `shot-isolate-N`. Al volver a planificar, se sustituyen;
     - `whole`: entera, aunque quede pequeña;
     - `auto`: de serie, `pan` en vídeo vertical y `whole` en el resto. `plan_shots` avisa de los planos `whole` que no caben.

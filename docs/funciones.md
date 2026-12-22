@@ -104,6 +104,9 @@ Botón ⚙ o `Ctrl+,`. Todo se aplica y se guarda al momento.
 - **Miniaturas**: mostrar u ocultar la tira y su tamaño.
 - **Zoom**: cuánto acerca cada paso con teclado y botones, y la velocidad de zoom con la rueda.
 - **Retomar**: volver a la imagen en la que lo dejaste (se puede desactivar).
+- **Sentido de lectura de serie**: occidental (izquierda → derecha, de fábrica) o manga (derecha → izquierda).
+  - Lo usan los cómics que abres por primera vez; luego cada uno recuerda el suyo en 📖.
+  - También lo usa la IA para numerar las viñetas y recorrer las que no caben, si el cómic no tiene otro: ni plantilla de cómic ni sentido elegido en 📖.
 - **Selector de archivos**: el de imgxplorer, el del sistema o automático (el propio en Linux y el del sistema en macOS).
 - **Diagnóstico**: mostrar u ocultar el panel.
 - **Pantalla completa**: ocultar o no las barras solas.

@@ -21,7 +21,7 @@ Cada mejora es un paso independiente que se puede probar, documentar y publicar 
 | # | Mejora | Para quién | Estado |
 |---|---|---|---|
 | 1 | Encuadres para horizontal y vertical a la vez | IA, persona y móvil | Hecho (probado en la app y en el iPhone, 22-12-2026) |
-| 2 | Viñetas anchas en vertical: recorrer o aislar | IA y persona | Hecho (falta probarlo en el móvil) |
+| 2 | Viñetas anchas en vertical: recorrer o aislar | IA y persona | Hecho (probado en la app y en el iPhone, 22-12-2026) |
 | 3 | Notas en la línea de tiempo | Persona → IA | Pendiente |
 | 4 | Reproducir con la forma del vídeo desde la IA | IA | Pendiente |
 | 5 | Leer los bocadillos (texto, tiempo de lectura y guion) | IA y persona | Pendiente |

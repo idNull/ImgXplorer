@@ -30,6 +30,11 @@ export interface Settings {
   editorFrame: FrameMode;
   /** Forma del visor al reproducir: la de la ventana o la del vídeo que se exportará (con bandas). */
   playShape: PlayShape;
+  /**
+   * Sentido de lectura de serie: el de los cómics que se abren por primera vez y el que usa la
+   * IA para numerar las viñetas y recorrerlas, si el cómic no dice otro.
+   */
+  readingDir: "ltr" | "rtl";
   /** Anchos (px) de las columnas de biblioteca e inspector del editor. */
   libWidth: number;
   inspectorWidth: number;
@@ -159,6 +164,7 @@ export const DEFAULT_SETTINGS: Settings = {
   lastDir: "",
   editorFrame: "playback",
   playShape: "window",
+  readingDir: "ltr",
   libWidth: LIB_WIDTH.def,
   inspectorWidth: INSPECTOR_WIDTH.def,
   editorHeight: EDITOR_HEIGHT.def,
@@ -200,6 +206,7 @@ function clean(raw: unknown): Settings {
   if (r.editorFrame === "playback" || r.editorFrame === "video" || r.editorFrame === "off") s.editorFrame = r.editorFrame;
   else if (r.editorFrame === false) s.editorFrame = "off";
   if (r.playShape === "window" || r.playShape === "video") s.playShape = r.playShape;
+  if (r.readingDir === "ltr" || r.readingDir === "rtl") s.readingDir = r.readingDir;
   s.video = cleanVideo(r.video);
   const width = (v: unknown, w: { min: number; max: number; def: number }) =>
     typeof v === "number" && Number.isFinite(v) ? Math.round(Math.min(w.max, Math.max(w.min, v))) : w.def;

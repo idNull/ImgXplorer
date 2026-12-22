@@ -205,8 +205,12 @@ export class McpTools {
   private direction(entry: string, a: Args): "ltr" | "rtl" {
     const d = oneOf(a, "direction", ["ltr", "rtl"] as const);
     if (d) return d;
+    // La plantilla de cómic de la imagen manda; si no tiene, lo que se eligió para leer este cómic
+    // y, si no, el sentido de serie de los ajustes.
     const tpl = this.store.templateFor(entry);
-    return tpl?.id === "comic" && tpl.params.dir === "rtl" ? "rtl" : "ltr";
+    if (tpl?.id === "comic") return tpl.params.dir === "ltr" ? "ltr" : "rtl";
+    const path = this.ctx.source()?.path;
+    return reading.has(path ?? "") ? (reading.of(path).rtl ? "rtl" : "ltr") : prefs.settings.readingDir;
   }
 
   /** Viñetas en orden de lectura y de dónde salen. */

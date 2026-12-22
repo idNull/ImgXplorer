@@ -3,6 +3,7 @@
 // lista. Nada de esto toca el cómic ni su proyecto `.imgx`.
 import { invoke } from "@tauri-apps/api/core";
 import { log } from "../log";
+import { prefs } from "../prefs.svelte";
 
 /** A qué se ajusta la página: la ventana entera (como siempre), el ancho o el alto. */
 export type FitMode = "window" | "width" | "height";
@@ -27,6 +28,10 @@ export interface Reading {
 }
 
 export const DEFAULT_READING: Reading = { fit: "window", crop: false, double: false, cover: true, strip: false, rtl: false, marks: [], asked: false };
+/** Lo de siempre, en sentido manga (si así se eligió en los ajustes). */
+const DEFAULT_MANGA: Reading = { ...DEFAULT_READING, rtl: true };
+/** El modo de lectura de un cómic que aún no tiene: el sentido, el de los ajustes. */
+const fresh = (): Reading => (prefs.settings.readingDir === "rtl" ? DEFAULT_MANGA : DEFAULT_READING);
 
 /** Cómics que se recuerdan (los más antiguos se olvidan). */
 const MAX = 400;
@@ -69,7 +74,7 @@ class ReadingPrefs {
 
   /** El modo de lectura de un cómic (el de siempre si no tiene). */
   of(path: string | null | undefined): Reading {
-    return (path && this.#all[path]) || DEFAULT_READING;
+    return (path && this.#all[path]) || fresh();
   }
 
   /** ¿Se ha guardado algo de este cómic? */
@@ -78,7 +83,7 @@ class ReadingPrefs {
   }
 
   set(path: string, patch: Partial<Reading>) {
-    const prev = this.#all[path] ?? { ...DEFAULT_READING, marks: [] };
+    const prev = this.#all[path] ?? { ...fresh(), marks: [] };
     this.#all[path] = { ...prev, ...patch, at: Date.now() };
     const paths = Object.keys(this.#all);
     if (paths.length > MAX) {
